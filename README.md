@@ -17,11 +17,20 @@ opening the official Xiaomi Earbuds app.
   notification showing whether the service is active and whether the earbuds
   are connected.
 - **Widget configuration** – the 4×2 widget lets each instance target a
-  different paired device and highlights the active noise mode. Its dark
-  translucent card mirrors the device design without a border: brand/status
-  header, earbuds illustration, battery icon with a single representative
-  percentage (the lowest available reading) and three large circular ANC /
-  Transparency / Off controls with labels.
+  different paired device and highlights the active noise mode. It uses a
+  frosted-glass card with large rounded corners, a subtle top sheen and
+  hairline edge: brand/status header, earbuds illustration, battery icon with
+  a single representative percentage (the lowest available reading) and three
+  large circular ANC / Transparency / Off controls with labels. The header
+  stays anchored at the top and the controls at the bottom when the widget is
+  resized taller.
+- **Frosted-glass background** – on Samsung One UI Home (One UI 7+) the
+  widget hooks into the launcher's native wallpaper blur, so the wallpaper
+  behind the card is really blurred and tinted with a neutral charcoal glass
+  color that adapts to light and dark wallpapers. Launchers without a
+  third-party widget backdrop-blur API fall back to a layered translucent
+  glass gradient with the same sheen and border; no fake blurred bitmap is
+  used.
 - **Open app from widget** – tap the widget header/body (anywhere except the
   three mode buttons) to open the app.
 - **Diagnostics** – shows connection state, device info (name, vendor ID,
@@ -214,6 +223,16 @@ keystores and passwords out of version control — `.gitignore` already ignores
 - **Transparency** – enable Transparency mode
 - **Off** – disable noise control
 - **Header / battery / background** – open the app
+
+## Widget Appearance, Blur and Sizing
+
+| Aspect | Implementation |
+|--------|----------------|
+| Real blur | Android `RemoteViews` has no backdrop-blur API. One UI Home exposes an undocumented integration for third-party widgets: the root view uses `@android:id/background` with a semi-transparent color, and the provider declares Samsung's `widgetStyle="colorful"` and a real `widgetSize`. The launcher then blurs the wallpaper crop behind the widget and uses the view's alpha as the tint. |
+| Fallback | On launchers without that support (including stock Android and Xiaomi HyperOS) the same root view draws a layered translucent neutral-charcoal gradient, with a top glass sheen, subtle 1dp hairline border and 24dp rounded corners. |
+| Why not Miuix/Compose | Miuix's blur/glass components are Compose-based (and use platform blur APIs on API 33+). `RemoteViews` cannot host Compose UI, so the visual language is reproduced with RemoteViews-safe `LinearLayout`/`ImageView`/`TextView` and XML shape/layer-list/vector drawables instead. |
+| Sizing | Default 4×2 (`minWidth=250dp`, `minHeight=130dp`, target cells 4×2), resizeable horizontally and vertically. The content is compact at 4×2 and keeps the header/controls pinned to opposite edges with a flexible spacer as height grows. |
+| State and interaction | Three 52dp circular mode buttons with 11sp labels; the active mode gets a brighter blue ring/fill and full-white label. Tapping a button or its label sends the ANC command; tapping the header, battery, earbuds or background opens the app. |
 
 ## Bluetooth Protocol Notes
 

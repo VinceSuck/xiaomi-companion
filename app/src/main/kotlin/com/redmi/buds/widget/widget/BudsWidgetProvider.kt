@@ -6,6 +6,8 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
 import android.widget.RemoteViews
 import com.redmi.buds.widget.MainActivity
 import com.redmi.buds.widget.R
@@ -31,6 +33,15 @@ class BudsWidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray
     ) {
         appWidgetIds.forEach { appWidgetId -> updateWidget(context, appWidgetId) }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        updateWidget(context, appWidgetId)
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
@@ -105,6 +116,12 @@ class BudsWidgetProvider : AppWidgetProvider() {
         private const val REQ_REFRESH = 4
         private const val REQ_OPEN_APP = 5
 
+        // One UI Home blurs the wallpaper behind the view with
+        // @android:id/background and tints it with this semi-transparent color.
+        // Keep the tint a warm-neutral charcoal so it adopts the wallpaper's
+        // hue instead of adding a blue cast on light wallpapers.
+        private val ONE_UI_GLASS_TINT = Color.argb(112, 26, 25, 24)
+
         /** Updates one widget instance. */
         fun updateWidget(context: Context, appWidgetId: Int) {
             val appContext = context.applicationContext
@@ -124,6 +141,11 @@ class BudsWidgetProvider : AppWidgetProvider() {
 
         private fun buildViews(context: Context, appWidgetId: Int): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_layout)
+            val appWidgetManager = AppWidgetManager.getInstance(context)
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            if (options.getBoolean("semIsWallpaperBlurSupported", false)) {
+                views.setInt(android.R.id.background, "setBackgroundColor", ONE_UI_GLASS_TINT)
+            }
             val address = WidgetPreferences.getDeviceAddress(context, appWidgetId)
             val manager = BudsBluetoothManager.getInstance()?.takeIf { it.device.address == address }
             val connectionState = manager?.connectionState?.value
@@ -158,9 +180,14 @@ class BudsWidgetProvider : AppWidgetProvider() {
             // Keep the last known active mode highlighted even after the widget
             // releases the control socket to coexist with the companion app.
             val mode = manager?.ancMode?.value
-            setButtonState(views, R.id.anc_button, mode == AncMode.ANC)
-            setButtonState(views, R.id.transparency_button, mode == AncMode.TRANSPARENCY)
-            setButtonState(views, R.id.off_button, mode == AncMode.OFF)
+            setButtonState(views, R.id.anc_button, R.id.anc_label, mode == AncMode.ANC)
+            setButtonState(
+                views,
+                R.id.transparency_button,
+                R.id.transparency_label,
+                mode == AncMode.TRANSPARENCY
+            )
+            setButtonState(views, R.id.off_button, R.id.off_label, mode == AncMode.OFF)
 
             val ancIntent = actionIntent(context, ACTION_SET_ANC, appWidgetId, REQ_ANC)
             val transparencyIntent =
@@ -173,6 +200,7 @@ class BudsWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.off_button, offIntent)
             views.setOnClickPendingIntent(R.id.off_label, offIntent)
             val appIntent = openAppIntent(context, appWidgetId)
+            views.setOnClickPendingIntent(android.R.id.background, appIntent)
             views.setOnClickPendingIntent(R.id.widget_root, appIntent)
             views.setOnClickPendingIntent(R.id.widget_brand, appIntent)
             views.setOnClickPendingIntent(R.id.widget_earbuds, appIntent)
@@ -181,12 +209,18 @@ class BudsWidgetProvider : AppWidgetProvider() {
             return views
         }
 
-        private fun setButtonState(views: RemoteViews, viewId: Int, active: Boolean) {
+        private fun setButtonState(
+            views: RemoteViews,
+            buttonId: Int,
+            labelId: Int,
+            active: Boolean
+        ) {
             views.setInt(
-                viewId,
+                buttonId,
                 "setBackgroundResource",
                 if (active) R.drawable.widget_circle_active else R.drawable.widget_circle_inactive
             )
+            views.setTextColor(labelId, if (active) 0xFFFFFFFF.toInt() else 0xD9FFFFFF.toInt())
         }
 
         private fun openAppIntent(context: Context, appWidgetId: Int): PendingIntent {
