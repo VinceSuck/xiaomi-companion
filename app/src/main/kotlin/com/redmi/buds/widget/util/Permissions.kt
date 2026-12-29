@@ -24,8 +24,22 @@ object Permissions {
             )
         }
 
+    fun requiredRuntimePermissions(): Array<String> {
+        val permissions = requiredBluetoothPermissions().toMutableList()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissions += Manifest.permission.POST_NOTIFICATIONS
+        }
+        return permissions.toTypedArray()
+    }
+
     fun hasBluetoothPermissions(context: Context): Boolean =
         requiredBluetoothPermissions().all { permission ->
+            ContextCompat.checkSelfPermission(context, permission) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+
+    fun hasRuntimePermissions(context: Context): Boolean =
+        requiredRuntimePermissions().all { permission ->
             ContextCompat.checkSelfPermission(context, permission) ==
                 PackageManager.PERMISSION_GRANTED
         }

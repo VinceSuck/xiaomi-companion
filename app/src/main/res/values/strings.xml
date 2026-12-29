@@ -15,4 +15,12 @@
     <string name="widget_transparency">Transparency</string>
     <string name="widget_off">Off</string>
     <string name="widget_description">Battery and noise control for REDMI Buds 8 Lite</string>
+    <string name="service_notification_title">REDMI Buds service</string>
+    <string name="service_channel_name">Buds connection</string>
+    <string name="service_channel_description">Keeps the REDMI Buds control connection active</string>
+    <string name="service_status_connected">Service active • Earbuds connected</string>
+    <string name="service_status_connecting">Service active • Connecting…</string>
+    <string name="service_status_authenticating">Service active • Authenticating…</string>
+    <string name="service_status_disconnected">Service active • Earbuds not connected</string>
+    <string name="notification_disconnect">Disconnect</string>
 </resources>

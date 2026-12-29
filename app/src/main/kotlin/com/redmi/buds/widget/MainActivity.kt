@@ -1,6 +1,9 @@
 package com.redmi.buds.widget
 
+import android.Manifest
 import android.bluetooth.BluetoothDevice
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,15 +42,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.redmi.buds.widget.bluetooth.BudsBluetoothManager
 import com.redmi.buds.widget.preferences.WidgetPreferences
+import com.redmi.buds.widget.service.BudsConnectionService
 import com.redmi.buds.widget.ui.ANCModeIndicator
 import com.redmi.buds.widget.ui.AncModeSelector
 import com.redmi.buds.widget.ui.BatteryDisplay
 import com.redmi.buds.widget.ui.RedmiBudsTheme
 import com.redmi.buds.widget.util.Permissions
 import com.redmi.buds.widget.widget.BudsWidgetProvider
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -57,16 +63,6 @@ class MainActivity : ComponentActivity() {
             RedmiBudsTheme {
                 MainScreen()
             }
-        }
-    }
-
-    override fun onStop() {
-        super.onStop()
-        if (!isChangingConfigurations) {
-            // The Xiaomi control socket allows only one controller at a time.
-            // Free it when our app goes to the background so the official
-            // Xiaomi Earbuds app can connect when opened.
-            BudsBluetoothManager.getInstance()?.releaseConnection()
         }
     }
 }
@@ -82,10 +78,29 @@ private fun MainScreen() {
     ) {
         permissionsGranted = Permissions.hasBluetoothPermissions(context)
     }
+    var notificationPermissionGranted by remember {
+        mutableStateOf(
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> notificationPermissionGranted = granted }
 
     LaunchedEffect(Unit) {
         if (!permissionsGranted) {
             permissionLauncher.launch(Permissions.requiredBluetoothPermissions())
+        }
+    }
+    LaunchedEffect(permissionsGranted) {
+        if (permissionsGranted && !notificationPermissionGranted &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
 
@@ -95,6 +110,25 @@ private fun MainScreen() {
         mutableStateOf(WidgetPreferences.getSelectedDeviceAddress(context))
     }
     var listRefreshKey by remember { mutableIntStateOf(0) }
+    var serviceRunning by remember { mutableStateOf(BudsConnectionService.isRunning) }
+
+    LaunchedEffect(permissionsGranted, selectedAddress) {
+        val address = selectedAddress
+        if (permissionsGranted && address != null) {
+            BudsConnectionService.start(context, address)
+            if (manager == null) {
+                manager = BudsBluetoothManager.getInstance()
+                    ?: BudsBluetoothManager.getOrCreate(context, address)
+            }
+        }
+        serviceRunning = BudsConnectionService.isRunning
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            serviceRunning = BudsConnectionService.isRunning
+            delay(500)
+        }
+    }
 
     LaunchedEffect(permissionsGranted, listRefreshKey) {
         bondedDevices = if (permissionsGranted) {
@@ -115,6 +149,9 @@ private fun MainScreen() {
         if (existing == null || existing.device.address != address) {
             existing?.close()
             manager = BudsBluetoothManager.getOrCreate(context, address)
+        }
+        if (permissionsGranted) {
+            BudsConnectionService.start(context, address)
         }
     }
 
@@ -216,6 +253,69 @@ private fun MainScreen() {
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            Card {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Background service", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (serviceRunning) {
+                                    "Active — persistent notification shown"
+                                } else {
+                                    "Not active — connection closes when app is swiped away"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (serviceRunning) {
+                            OutlinedButton(onClick = {
+                                BudsConnectionService.stop(context)
+                                BudsBluetoothManager.getInstance()?.releaseConnection()
+                                serviceRunning = false
+                            }) {
+                                Text("Stop")
+                            }
+                        } else {
+                            Button(
+                                onClick = {
+                                    selectedAddress?.let { address ->
+                                        BudsConnectionService.start(context, address)
+                                        serviceRunning = BudsConnectionService.isRunning
+                                    }
+                                },
+                                enabled = selectedAddress != null
+                            ) {
+                                Text("Start")
+                            }
+                        }
+                    }
+                    if (!notificationPermissionGranted &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    ) {
+                        Text(
+                            "Allow notifications so the persistent service status notification is visible.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        OutlinedButton(onClick = {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }) {
+                            Text("Allow notifications")
                         }
                     }
                 }
@@ -324,7 +424,10 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when (connectionState) {
                     BudsBluetoothManager.ConnectionState.DISCONNECTED -> {
-                        Button(onClick = { scope.launch { manager.connect() } }) {
+                        Button(onClick = {
+                            BudsConnectionService.start(context, manager.device.address)
+                            scope.launch { manager.connect() }
+                        }) {
                             Text("Connect")
                         }
                     }
@@ -332,7 +435,10 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
                         OutlinedButton(onClick = { scope.launch { manager.refresh() } }) {
                             Text("Refresh")
                         }
-                        OutlinedButton(onClick = { scope.launch { manager.disconnect() } }) {
+                        OutlinedButton(onClick = {
+                            BudsConnectionService.stop(context)
+                            scope.launch { manager.disconnect() }
+                        }) {
                             Text("Disconnect")
                         }
                     }

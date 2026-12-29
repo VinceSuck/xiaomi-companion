@@ -12,14 +12,18 @@ opening the official Xiaomi Earbuds app.
   the app or directly from the home-screen widget.
 - **Device selection** – pick any paired Bluetooth device; the selected device
   is remembered for both the app and each widget instance.
+- **Background connection service** – a foreground service keeps the RFCOMM
+  session alive after the app is swiped away from recents, with a persistent
+  notification showing whether the service is active and whether the earbuds
+  are connected.
 - **Widget configuration** – the 4×2 widget lets each instance target a
   different paired device and highlights the active noise mode. Its dark
-  translucent card mirrors the device design: brand/status header, earbuds
-  illustration, battery icon with a single representative percentage (the
-  lowest available reading) and three circular ANC / Transparency / Off
-  controls with labels.
-- **Refresh on tap** – tap the battery/status text on the widget to refresh the
-  reading or reconnect.
+  translucent card mirrors the device design without a border: brand/status
+  header, earbuds illustration, battery icon with a single representative
+  percentage (the lowest available reading) and three large circular ANC /
+  Transparency / Off controls with labels.
+- **Open app from widget** – tap the widget header/body (anywhere except the
+  three mode buttons) to open the app.
 - **Diagnostics** – shows connection state, device info (name, vendor ID,
   product ID) and human-readable errors.
 - **Unit-tested protocol layer** – frame encoding/decoding, TLV parsing, battery
@@ -194,18 +198,22 @@ keystores and passwords out of version control — `.gitignore` already ignores
 2. Open **Redmi Buds Widget** and grant the Bluetooth / nearby-devices
    permission.
 3. Select the paired earbuds from the list, then tap **Connect**.
-4. Use the ANC / Transparency / Off buttons in the app.
-5. Long-press the home screen, add the **REDMI Buds Widget** (4×2), and choose
+4. Allow notifications so the persistent service-status notification is shown.
+5. Use the ANC / Transparency / Off buttons in the app.
+6. Long-press the home screen, add the **REDMI Buds Widget** (4×2), and choose
    the device in the configuration screen.
-6. Tap the widget's mode buttons to switch noise control; tap the battery or
-   connection text to refresh/reconnect.
+7. Tap the widget's mode buttons to switch noise control. Tap anywhere else on
+   the widget to open the app.
+8. Swiping the app away leaves the foreground service connected. Stop it from
+   the notification's **Disconnect** action or the app's **Background service**
+   card to release the control socket.
 
 ### Widget buttons
 
 - **ANC** – enable Active Noise Cancellation
 - **Transparency** – enable Transparency mode
 - **Off** – disable noise control
-- **Battery / status text** – refresh battery and reconnect if needed
+- **Header / battery / background** – open the app
 
 ## Bluetooth Protocol Notes
 
@@ -239,11 +247,14 @@ querying `GET_DEVICE_RUN_INFO` and checking the reported mode.
 
 ### Coexistence with the Xiaomi Earbuds app
 
-The Xiaomi control socket can only be held by one app at a time. The widget
-releases the socket a couple of seconds after each tap and the app releases it
-when sent to the background, so the official app can take over again. If the
-official app (or another controller) currently owns the socket, connection
-fails with a clear message asking you to close it and retry.
+The Xiaomi control socket can only be held by one app at a time. While the
+background service is active it intentionally keeps the socket connected (even
+after the app is swiped away) so battery and ANC state stay live. Stop the
+service from its persistent notification or from the app to release the socket
+for the official Xiaomi Earbuds app. If the service is not running, a widget
+tap releases the socket a couple of seconds after the action. If another
+controller currently owns the socket, connection fails with a clear message
+asking you to close it and retry.
 
 Protocol references: Gadgetbridge's `redmibuds` implementation (AGPL-3.0,
 protocol reference only), [Apechi/XiaomayEarbudsWin](https://github.com/Apechi/XiaomayEarbudsWin)
@@ -265,6 +276,10 @@ could time out.
   runtime).
 - **Android 8–11**: `BLUETOOTH`, `BLUETOOTH_ADMIN` and location permission
   (required by the platform for Bluetooth device discovery/listing).
+- **Android 13+**: `POST_NOTIFICATIONS` (for the persistent background-service
+  status notification), plus foreground-service permissions on Android 14+.
+- **All versions**: `FOREGROUND_SERVICE` and
+  `FOREGROUND_SERVICE_CONNECTED_DEVICE`.
 
 ## Troubleshooting
 
@@ -276,7 +291,8 @@ could time out.
 | `Unsupported class file major version` | Use JDK 17 and set `JAVA_HOME` |
 | Build stuck downloading Gradle | Check your network/proxy; the wrapper needs `services.gradle.org` once |
 | App cannot list paired devices | Grant Bluetooth / nearby-devices permission, or pair the buds first in system settings |
-| Widget shows “Tap to connect” | Tap any mode button (or the subtitle/battery) to reconnect; the widget releases the control socket while idle |
+| Widget shows “Tap to connect” | Tap any mode button to reconnect, or open the app / start the background service; the widget releases the control socket while idle |
+| No persistent service notification | Allow notifications for the app (Android 13+); check the Background service card in the app |
 | Control channel cannot be opened | Close the Xiaomi Earbuds app (or any other controller), make sure the buds are not connected to another phone, then retry |
 | Authentication times out | Close apps holding the control socket, keep the buds nearby and awake, then retry |
 

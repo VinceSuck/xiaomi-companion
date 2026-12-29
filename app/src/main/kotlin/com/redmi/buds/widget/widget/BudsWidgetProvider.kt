@@ -7,11 +7,13 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import com.redmi.buds.widget.MainActivity
 import com.redmi.buds.widget.R
 import com.redmi.buds.widget.bluetooth.BudsBluetoothManager
 import com.redmi.buds.widget.device.AncMode
 import com.redmi.buds.widget.device.BatteryInfo
 import com.redmi.buds.widget.preferences.WidgetPreferences
+import com.redmi.buds.widget.service.BudsConnectionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -52,16 +54,21 @@ class BudsWidgetProvider : AppWidgetProvider() {
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                     val address = WidgetPreferences.getDeviceAddress(appContext, appWidgetId)
                     val manager = address?.let { BudsBluetoothManager.getOrCreate(appContext, it) }
+                    val serviceStarted = address != null && BudsConnectionService.start(appContext, address)
                     try {
                         if (manager != null) {
                             handleAction(manager, intent.action)
                         }
                     } finally {
                         updateWidget(appContext, appWidgetId)
-                        // Release the exclusive control socket shortly after the tap
-                        // so the Xiaomi Earbuds companion app can use it again.
-                        manager?.scheduleRelease(WIDGET_SOCKET_RELEASE_DELAY_MS) {
-                            updateAllWidgets(appContext)
+                        // When the background service is active it owns the
+                        // connection. Otherwise release the exclusive control
+                        // socket shortly after the tap so the Xiaomi Earbuds
+                        // companion app can use it again.
+                        if (!serviceStarted && !BudsConnectionService.isRunning) {
+                            manager?.scheduleRelease(WIDGET_SOCKET_RELEASE_DELAY_MS) {
+                                updateAllWidgets(appContext)
+                            }
                         }
                         pendingResult.finish()
                     }
@@ -96,6 +103,7 @@ class BudsWidgetProvider : AppWidgetProvider() {
         private const val REQ_TRANSPARENCY = 2
         private const val REQ_OFF = 3
         private const val REQ_REFRESH = 4
+        private const val REQ_OPEN_APP = 5
 
         /** Updates one widget instance. */
         fun updateWidget(context: Context, appWidgetId: Int) {
@@ -164,9 +172,12 @@ class BudsWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.transparency_label, transparencyIntent)
             views.setOnClickPendingIntent(R.id.off_button, offIntent)
             views.setOnClickPendingIntent(R.id.off_label, offIntent)
-            val refreshIntent = actionIntent(context, ACTION_REFRESH, appWidgetId, REQ_REFRESH)
-            views.setOnClickPendingIntent(R.id.widget_battery_level, refreshIntent)
-            views.setOnClickPendingIntent(R.id.widget_subtitle, refreshIntent)
+            val appIntent = openAppIntent(context, appWidgetId)
+            views.setOnClickPendingIntent(R.id.widget_root, appIntent)
+            views.setOnClickPendingIntent(R.id.widget_brand, appIntent)
+            views.setOnClickPendingIntent(R.id.widget_earbuds, appIntent)
+            views.setOnClickPendingIntent(R.id.widget_subtitle, appIntent)
+            views.setOnClickPendingIntent(R.id.widget_battery_level, appIntent)
             return views
         }
 
@@ -175,6 +186,19 @@ class BudsWidgetProvider : AppWidgetProvider() {
                 viewId,
                 "setBackgroundResource",
                 if (active) R.drawable.widget_circle_active else R.drawable.widget_circle_inactive
+            )
+        }
+
+        private fun openAppIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId * 10 + REQ_OPEN_APP,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
         }
 
