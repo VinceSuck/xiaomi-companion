@@ -1,0 +1,21 @@
+# Gradle
+/.gradle
+/build
+
+# Android Studio
+/.idea/
+*.iml
+*.iws
+
+# APKs
+/app/build/
+
+# Local properties
+local.properties
+
+# OS
+.DS_Store
+*.swp
+
+# Kotlin
+*.class
