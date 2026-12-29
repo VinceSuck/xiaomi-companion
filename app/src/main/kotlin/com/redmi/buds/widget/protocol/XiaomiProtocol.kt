@@ -2,6 +2,10 @@ package com.redmi.buds.widget.protocol
 
 import com.redmi.buds.widget.device.AncMode
 import com.redmi.buds.widget.device.BatteryInfo
+import com.redmi.buds.widget.device.BudsConfig
+import com.redmi.buds.widget.device.GestureActions
+import com.redmi.buds.widget.device.GestureBindings
+import com.redmi.buds.widget.device.GestureType
 
 /**
  * Wire protocol for the Xiaomi/Redmi Buds control channel (REDMI Buds 8 Lite).
@@ -46,7 +50,14 @@ object XiaomiProtocol {
     const val ANC_SUBCOMMAND_AMBIENT = 0x04
     const val ANC_SUBCOMMAND_EAR_DETECTION = 0x06
 
+    const val CONFIG_GESTURES = 0x02
+    const val CONFIG_AUTO_ANSWER = 0x03
+    const val CONFIG_DOUBLE_CONNECTION = 0x04
+    const val CONFIG_EQ_PRESET = 0x07
     const val CONFIG_SOUND_CONTROL = 0x0B
+    const val CONFIG_ADAPTIVE_ANC = 0x25
+    const val CONFIG_ADAPTIVE_SOUND = 0x29
+    const val CONFIG_CUSTOMIZED_ANC = 0x3B
 
     const val BATTERY_UNKNOWN = 0xFF
 
@@ -89,6 +100,11 @@ object XiaomiProtocol {
     data class NotifyInfo(
         val ancMode: AncMode? = null,
         val strength: Int? = null
+    )
+
+    data class ConfigUpdate(
+        val configId: Int,
+        val config: BudsConfig
     )
 
     fun isRequestType(type: Int): Boolean = (type and 0x40) != 0
@@ -253,6 +269,70 @@ object XiaomiProtocol {
         payload = byteArrayOf(0x02, ANC_SUBCOMMAND_AMBIENT.toByte(), mode.protocolByte)
     )
 
+    fun encodeSetEarDetection(sequence: Int, enabled: Boolean): Message = Message(
+        type = TYPE_PHONE_REQUEST,
+        opcode = OPCODE_ANC,
+        sequence = sequence,
+        payload = byteArrayOf(
+            0x02,
+            ANC_SUBCOMMAND_EAR_DETECTION.toByte(),
+            if (enabled) 0x01 else 0x00
+        )
+    )
+
+    /** GET_CONFIG payload `{0x00, configId}`. */
+    fun encodeGetConfig(sequence: Int, configId: Int): Message = Message(
+        type = TYPE_PHONE_REQUEST,
+        opcode = OPCODE_GET_CONFIG,
+        sequence = sequence,
+        payload = byteArrayOf(0x00, configId.toByte())
+    )
+
+    /**
+     * SET_CONFIG payload `{lenLo, lenHi, configId, values...}` where `lenLo`
+     * counts the config id plus the value bytes.
+     */
+    fun encodeSetConfig(sequence: Int, configId: Int, values: ByteArray): Message {
+        require(values.isNotEmpty()) { "Config values must not be empty" }
+        val payload = ByteArray(3 + values.size)
+        payload[0] = ((values.size + 2) and 0xFF).toByte()
+        payload[1] = (((values.size + 2) shr 8) and 0xFF).toByte()
+        payload[2] = configId.toByte()
+        values.copyInto(payload, 3)
+        return Message(
+            type = TYPE_PHONE_REQUEST,
+            opcode = OPCODE_SET_CONFIG,
+            sequence = sequence,
+            payload = payload
+        )
+    }
+
+    fun encodeSetEqPreset(sequence: Int, preset: Int): Message =
+        encodeSetConfig(sequence, CONFIG_EQ_PRESET, byteArrayOf(preset.toByte()))
+
+    fun encodeSetBooleanConfig(sequence: Int, configId: Int, enabled: Boolean): Message =
+        encodeSetConfig(sequence, configId, byteArrayOf(if (enabled) 0x01 else 0x00))
+
+    /**
+     * SET_CONFIG gesture payload `{0x05, 0x00, 0x02, interaction, left, right}`.
+     * The untouched side is sent as `0xFF`.
+     */
+    fun encodeSetGesture(
+        sequence: Int,
+        type: GestureType,
+        leftSide: Boolean,
+        action: Int
+    ): Message {
+        val left = if (leftSide) action else GestureActions.UNSET
+        val right = if (leftSide) GestureActions.UNSET else action
+        val payload = byteArrayOf(
+            type.protocolType.toByte(),
+            left.toByte(),
+            right.toByte()
+        )
+        return encodeSetConfig(sequence, CONFIG_GESTURES, payload)
+    }
+
     fun encodeStatusAck(sequence: Int): Message = Message(
         type = TYPE_RESPONSE,
         opcode = OPCODE_REPORT_STATUS,
@@ -414,6 +494,84 @@ object XiaomiProtocol {
         }
         return NotifyInfo(ancMode, strength)
     }
+
+    /**
+     * Parses a GET_CONFIG response payload `{?, ?, configId, values...}` and
+     * applies it to [previous]. Partial or unrelated replies return null so
+     * cached settings are not wiped.
+     */
+    fun parseConfig(data: ByteArray, previous: BudsConfig = BudsConfig()): ConfigUpdate? {
+        if (data.size < 4) return null
+        val configId = byte(data[2])
+        val values = data.copyOfRange(3, data.size)
+        val updated = when (configId) {
+            CONFIG_EQ_PRESET -> if (values.isNotEmpty()) {
+                previous.copy(eqPreset = byte(values[0]))
+            } else {
+                previous
+            }
+            CONFIG_GESTURES -> previous.copy(
+                gestures = parseGestureBindings(values, previous.gestures)
+            )
+            CONFIG_DOUBLE_CONNECTION -> previous.copy(
+                doubleConnection = parseBool(values) ?: previous.doubleConnection
+            )
+            CONFIG_AUTO_ANSWER -> previous.copy(
+                autoAnswer = parseBool(values) ?: previous.autoAnswer
+            )
+            CONFIG_ADAPTIVE_SOUND -> previous.copy(
+                adaptiveSound = parseBool(values) ?: previous.adaptiveSound
+            )
+            CONFIG_ADAPTIVE_ANC -> previous.copy(
+                adaptiveAnc = parseBool(values) ?: previous.adaptiveAnc
+            )
+            CONFIG_CUSTOMIZED_ANC -> previous.copy(
+                customizedAnc = parseBool(values) ?: previous.customizedAnc
+            )
+            CONFIG_SOUND_CONTROL -> if (values.size >= 2) {
+                when (byte(values[0])) {
+                    1 -> previous.copy(effectStrengthAnc = byte(values[1]))
+                    2 -> previous.copy(effectStrengthTransparency = byte(values[1]))
+                    else -> previous
+                }
+            } else {
+                previous
+            }
+            else -> return null
+        }
+        return ConfigUpdate(configId, updated)
+    }
+
+    /**
+     * Parses gesture groups `(interactionType, left, right)` and merges them
+     * into [previous] so partial responses keep already-known slots.
+     */
+    fun parseGestureBindings(
+        values: ByteArray,
+        previous: GestureBindings? = null
+    ): GestureBindings {
+        var result = previous ?: GestureBindings()
+        var offset = 0
+        while (offset + 2 < values.size) {
+            val type = when (byte(values[offset])) {
+                GestureType.SINGLE.protocolType -> GestureType.SINGLE
+                GestureType.DOUBLE.protocolType -> GestureType.DOUBLE
+                GestureType.TRIPLE.protocolType -> GestureType.TRIPLE
+                GestureType.LONG.protocolType -> GestureType.LONG
+                else -> null
+            }
+            if (type != null) {
+                result = result
+                    .with(type, leftSide = true, action = byte(values[offset + 1]))
+                    .with(type, leftSide = false, action = byte(values[offset + 2]))
+            }
+            offset += 3
+        }
+        return result
+    }
+
+    private fun parseBool(values: ByteArray): Boolean? =
+        if (values.isNotEmpty()) byte(values[0]) == 1 else null
 
     fun ByteArray.toHex(): String = joinToString("") { "%02X".format(it) }
 

@@ -2,6 +2,8 @@ package com.redmi.buds.widget.protocol
 
 import com.redmi.buds.widget.device.AncMode
 import com.redmi.buds.widget.device.BatteryInfo
+import com.redmi.buds.widget.device.EqPresets
+import com.redmi.buds.widget.device.GestureType
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -273,5 +275,104 @@ class XiaomiProtocolTest {
             byteArrayOf(0x01),
             XiaomiProtocol.encodeAuthConfirmResponse(4).payload
         )
+    }
+
+    @Test
+    fun configCommandsMatchDocumentedPayloads() {
+        assertArrayEquals(
+            byteArrayOf(0x00, 0x07),
+            XiaomiProtocol.encodeGetConfig(3, XiaomiProtocol.CONFIG_EQ_PRESET).payload
+        )
+        assertArrayEquals(
+            byteArrayOf(0x03, 0x00, 0x07, EqPresets.BASS.toByte()),
+            XiaomiProtocol.encodeSetEqPreset(4, EqPresets.BASS).payload
+        )
+        assertArrayEquals(
+            byteArrayOf(0x03, 0x00, 0x04, 0x01),
+            XiaomiProtocol.encodeSetBooleanConfig(
+                5,
+                XiaomiProtocol.CONFIG_DOUBLE_CONNECTION,
+                enabled = true
+            ).payload
+        )
+        assertArrayEquals(
+            byteArrayOf(0x05, 0x00, 0x02, 0x04, 0x03, 0xFF.toByte()),
+            XiaomiProtocol.encodeSetGesture(
+                6,
+                GestureType.SINGLE,
+                leftSide = true,
+                action = 3
+            ).payload
+        )
+        assertArrayEquals(
+            byteArrayOf(0x05, 0x00, 0x02, 0x03, 0xFF.toByte(), 0x06),
+            XiaomiProtocol.encodeSetGesture(
+                7,
+                GestureType.LONG,
+                leftSide = false,
+                action = 6
+            ).payload
+        )
+        assertArrayEquals(
+            byteArrayOf(0x02, 0x06, 0x01),
+            XiaomiProtocol.encodeSetEarDetection(8, enabled = true).payload
+        )
+    }
+
+    @Test
+    fun parseConfigReadsEqBooleansAndStrength() {
+        val eq = XiaomiProtocol.parseConfig(byteArrayOf(0x04, 0x00, 0x07, EqPresets.TREBLE.toByte()))
+        assertEquals(XiaomiProtocol.CONFIG_EQ_PRESET, eq!!.configId)
+        assertEquals(EqPresets.TREBLE, eq.config.eqPreset)
+
+        val dual = XiaomiProtocol.parseConfig(byteArrayOf(0x04, 0x00, 0x04, 0x01), eq.config)
+        assertEquals(true, dual!!.config.doubleConnection)
+        assertEquals(EqPresets.TREBLE, dual.config.eqPreset)
+
+        val adaptive = XiaomiProtocol.parseConfig(
+            byteArrayOf(0x04, 0x00, 0x25, 0x00),
+            dual.config
+        )
+        assertEquals(false, adaptive!!.config.adaptiveAnc)
+
+        val strength = XiaomiProtocol.parseConfig(
+            byteArrayOf(0x05, 0x00, 0x0B, 0x02, 0x03),
+            adaptive.config
+        )
+        assertEquals(3, strength!!.config.effectStrengthTransparency)
+        assertNull(XiaomiProtocol.parseConfig(byteArrayOf(0x02, 0x00, 0x07)))
+        assertNull(XiaomiProtocol.parseConfig(byteArrayOf(0x04, 0x00, 0x7F, 0x01)))
+    }
+
+    @Test
+    fun parseConfigMergesGestureGroupsAndKeepsPartialSlots() {
+        val first = XiaomiProtocol.parseConfig(
+            byteArrayOf(
+                0x0F, 0x00, 0x02,
+                0x04, 0x01, 0x02,
+                0x01, 0x03, 0x04,
+                0x02, 0x05, 0x06,
+                0x03, 0x00, 0x08
+            )
+        )!!.config
+        val gestures = first.gestures!!
+        assertEquals(1, gestures.singleLeft)
+        assertEquals(2, gestures.singleRight)
+        assertEquals(3, gestures.doubleLeft)
+        assertEquals(4, gestures.doubleRight)
+        assertEquals(5, gestures.tripleLeft)
+        assertEquals(6, gestures.tripleRight)
+        assertEquals(0, gestures.longLeft)
+        assertEquals(8, gestures.longRight)
+
+        // Partial reply only carries the double-tap group; known slots stay.
+        val partial = XiaomiProtocol.parseConfig(
+            byteArrayOf(0x06, 0x00, 0x02, 0x01, 0x09, 0x0A),
+            first
+        )!!.config
+        assertEquals(1, partial.gestures!!.singleLeft)
+        assertEquals(9, partial.gestures!!.doubleLeft)
+        assertEquals(10, partial.gestures!!.doubleRight)
+        assertEquals(0, partial.gestures!!.longLeft)
     }
 }

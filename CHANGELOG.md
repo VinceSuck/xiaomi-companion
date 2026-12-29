@@ -4,6 +4,19 @@ All notable changes to Xiaomi Companion are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions use
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Equalizer preset selection backed by `GET_CONFIG` / `SET_CONFIG`.
+- Per-side touch-control (gesture) editor for single, double, triple and long press.
+- Device setting toggles for dual-device connection, auto answer, adaptive sound,
+  adaptive ANC, personalized ANC and in-ear detection when reported by the earbuds.
+- Firmware version and live in-ear wear status in device information.
+- Device profiles matched from the advertised Bluetooth name to choose which
+  settings are queried; unknown Xiaomi / REDMI models fall back safely.
+- Unit tests for config payloads, gesture merging and profile matching.
+
 ## [1.0.0] - 2026-12-29
 
 First public major release.

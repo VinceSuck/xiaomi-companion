@@ -50,6 +50,9 @@ import com.redmi.buds.widget.service.BudsConnectionService
 import com.redmi.buds.widget.ui.ANCModeIndicator
 import com.redmi.buds.widget.ui.AncModeSelector
 import com.redmi.buds.widget.ui.BatteryDisplay
+import com.redmi.buds.widget.ui.DeviceTogglesCard
+import com.redmi.buds.widget.ui.EqualizerCard
+import com.redmi.buds.widget.ui.GesturesCard
 import com.redmi.buds.widget.ui.RedmiBudsTheme
 import com.redmi.buds.widget.util.Permissions
 import com.redmi.buds.widget.widget.BudsWidgetProvider
@@ -373,6 +376,8 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
     val ancMode by manager.ancMode.collectAsStateWithLifecycle()
     val lastError by manager.lastError.collectAsStateWithLifecycle()
     val deviceInfo by manager.deviceInfo.collectAsStateWithLifecycle()
+    val config by manager.config.collectAsStateWithLifecycle()
+    val wearing by manager.wearing.collectAsStateWithLifecycle()
     val deviceName = remember(manager.device.address) { manager.displayName }
 
     LaunchedEffect(connectionState, batteryInfo, ancMode) {
@@ -492,7 +497,9 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
         }
     }
 
-    if (!deviceInfo.name.isNullOrBlank() || deviceInfo.vendorId != null || deviceInfo.productId != null) {
+    if (!deviceInfo.name.isNullOrBlank() || deviceInfo.vendorId != null ||
+        deviceInfo.productId != null || deviceInfo.firmware != null || wearing != null
+    ) {
         Card {
             Column(
                 modifier = Modifier
@@ -504,15 +511,67 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
                 deviceInfo.name?.takeIf { it.isNotBlank() }?.let {
                     Text("Name: $it", style = MaterialTheme.typography.bodySmall)
                 }
+                deviceInfo.firmware?.takeIf { it.isNotBlank() }?.let {
+                    Text("Firmware: $it", style = MaterialTheme.typography.bodySmall)
+                }
                 deviceInfo.vendorId?.let {
                     Text("Vendor ID: $it", style = MaterialTheme.typography.bodySmall)
                 }
                 deviceInfo.productId?.let {
                     Text("Product ID: $it", style = MaterialTheme.typography.bodySmall)
                 }
+                wearing?.let {
+                    Text(
+                        "In ear: ${if (it) "Yes" else "No"}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
     }
+
+    config.eqPreset?.let { preset ->
+        EqualizerCard(
+            eqPreset = preset,
+            enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
+            onPresetSelected = { selected ->
+                scope.launch { manager.setEqPreset(selected) }
+            }
+        )
+    }
+
+    config.gestures?.let { gestures ->
+        GesturesCard(
+            gestures = gestures,
+            enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
+            onGestureChanged = { type, leftSide, action ->
+                scope.launch { manager.setGesture(type, leftSide, action) }
+            }
+        )
+    }
+
+    DeviceTogglesCard(
+        config = config,
+        enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
+        onDoubleConnectionChanged = { enabled ->
+            scope.launch { manager.setDoubleConnection(enabled) }
+        },
+        onAutoAnswerChanged = { enabled ->
+            scope.launch { manager.setAutoAnswer(enabled) }
+        },
+        onAdaptiveSoundChanged = { enabled ->
+            scope.launch { manager.setAdaptiveSound(enabled) }
+        },
+        onAdaptiveAncChanged = { enabled ->
+            scope.launch { manager.setAdaptiveAnc(enabled) }
+        },
+        onCustomizedAncChanged = { enabled ->
+            scope.launch { manager.setCustomizedAnc(enabled) }
+        },
+        onEarDetectionChanged = { enabled ->
+            scope.launch { manager.setEarDetection(enabled) }
+        }
+    )
 }
 
 @Composable

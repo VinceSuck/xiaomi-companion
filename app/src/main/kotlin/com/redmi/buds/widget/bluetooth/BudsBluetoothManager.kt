@@ -9,6 +9,10 @@ import android.content.Context
 import android.util.Log
 import com.redmi.buds.widget.device.AncMode
 import com.redmi.buds.widget.device.BatteryInfo
+import com.redmi.buds.widget.device.BudsConfig
+import com.redmi.buds.widget.device.DeviceProfile
+import com.redmi.buds.widget.device.DeviceProfiles
+import com.redmi.buds.widget.device.GestureType
 import com.redmi.buds.widget.protocol.XiaomiProtocol
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -111,8 +115,17 @@ class BudsBluetoothManager private constructor(
     private val _deviceInfo = MutableStateFlow(XiaomiProtocol.DeviceInfo())
     val deviceInfo: StateFlow<XiaomiProtocol.DeviceInfo> = _deviceInfo.asStateFlow()
 
+    private val _config = MutableStateFlow(BudsConfig())
+    val config: StateFlow<BudsConfig> = _config.asStateFlow()
+
+    private val _wearing = MutableStateFlow<Boolean?>(null)
+    val wearing: StateFlow<Boolean?> = _wearing.asStateFlow()
+
     private val _lastError = MutableStateFlow<String?>(null)
     val lastError: StateFlow<String?> = _lastError.asStateFlow()
+
+    val profile: DeviceProfile
+        get() = DeviceProfiles.match(displayName)
 
     val displayName: String
         get() = try {
@@ -266,6 +279,7 @@ class BudsBluetoothManager private constructor(
             info.await()
             runInfo.await()
         }
+        fetchConfigs()
 
         return synchronized(stateLock) { sessionId == session && authenticated && !shutdown }
     }
@@ -388,6 +402,16 @@ class BudsBluetoothManager private constructor(
                     result.ancMode?.let {
                         _ancMode.value = it
                         ancUpdateVersion++
+                    }
+                    result.wearing?.let { _wearing.value = it }
+                }
+            }
+            XiaomiProtocol.OPCODE_GET_CONFIG -> {
+                val update = XiaomiProtocol.parseConfig(message.payload, _config.value)
+                if (update != null) {
+                    synchronized(stateLock) {
+                        if (sessionId != session) return
+                        _config.value = update.config
                     }
                 }
             }
@@ -546,7 +570,8 @@ class BudsBluetoothManager private constructor(
         if (!connected) return@withContext false
         val info = requestAndAwait({ XiaomiProtocol.encodeGetDeviceInfo(it) }, QUERY_TIMEOUT_MS)
         val runInfo = requestAndAwait({ XiaomiProtocol.encodeGetDeviceRunInfo(it) }, QUERY_TIMEOUT_MS)
-        info != null || runInfo != null
+        val configsUpdated = fetchConfigs()
+        info != null || runInfo != null || configsUpdated
     }
 
     /**
@@ -604,6 +629,113 @@ class BudsBluetoothManager private constructor(
     /** Switches the earbuds ANC mode without suspending. */
     fun switchAncModeAsync(mode: AncMode) {
         scope.launch { switchAncMode(mode) }
+    }
+
+    /** Requests all config values supported by the detected device profile. */
+    private suspend fun fetchConfigs(): Boolean = coroutineScope {
+        val ids = supportedConfigIds()
+        if (ids.isEmpty()) return@coroutineScope false
+        ids.map { id ->
+            async {
+                requestAndAwait(
+                    { XiaomiProtocol.encodeGetConfig(it, id) },
+                    CONFIG_QUERY_TIMEOUT_MS
+                ) != null
+            }
+        }.map { it.await() }.any { it }
+    }
+
+    private fun supportedConfigIds(): List<Int> {
+        val features = profile.features
+        return buildList {
+            if (features.gestures) add(XiaomiProtocol.CONFIG_GESTURES)
+            if (features.equalizer) add(XiaomiProtocol.CONFIG_EQ_PRESET)
+            if (features.dualConnection) add(XiaomiProtocol.CONFIG_DOUBLE_CONNECTION)
+            if (features.autoAnswer) add(XiaomiProtocol.CONFIG_AUTO_ANSWER)
+            if (features.adaptiveSound) add(XiaomiProtocol.CONFIG_ADAPTIVE_SOUND)
+            if (features.adaptiveAnc) {
+                add(XiaomiProtocol.CONFIG_ADAPTIVE_ANC)
+                add(XiaomiProtocol.CONFIG_CUSTOMIZED_ANC)
+            }
+        }
+    }
+
+    private suspend fun applyConfig(configId: Int, values: ByteArray): Boolean =
+        withContext(Dispatchers.IO) {
+            cancelScheduledRelease()
+            val command: XiaomiProtocol.Message
+            synchronized(stateLock) {
+                if (!authenticated || shutdown) {
+                    _lastError.value = "Not connected"
+                    return@withContext false
+                }
+                command = XiaomiProtocol.encodeSetConfig(nextSequenceLocked(), configId, values)
+            }
+            if (!sendMessage(command)) {
+                _lastError.value = "Failed to update earbuds settings"
+                return@withContext false
+            }
+            val response = requestAndAwait(
+                { XiaomiProtocol.encodeGetConfig(it, configId) },
+                CONFIG_QUERY_TIMEOUT_MS
+            )
+            if (response == null) {
+                _lastError.value = "Earbuds did not confirm the setting"
+                false
+            } else {
+                _lastError.value = null
+                true
+            }
+        }
+
+    suspend fun setEqPreset(preset: Int): Boolean = applyConfig(
+        XiaomiProtocol.CONFIG_EQ_PRESET,
+        byteArrayOf(preset.toByte())
+    )
+
+    suspend fun setGesture(type: GestureType, leftSide: Boolean, action: Int): Boolean {
+        val left = if (leftSide) action else 0xFF
+        val right = if (leftSide) 0xFF else action
+        return applyConfig(
+            XiaomiProtocol.CONFIG_GESTURES,
+            byteArrayOf(type.protocolType.toByte(), left.toByte(), right.toByte())
+        )
+    }
+
+    suspend fun setDoubleConnection(enabled: Boolean): Boolean =
+        applyConfig(XiaomiProtocol.CONFIG_DOUBLE_CONNECTION, byteArrayOf(if (enabled) 1 else 0))
+
+    suspend fun setAutoAnswer(enabled: Boolean): Boolean =
+        applyConfig(XiaomiProtocol.CONFIG_AUTO_ANSWER, byteArrayOf(if (enabled) 1 else 0))
+
+    suspend fun setAdaptiveSound(enabled: Boolean): Boolean =
+        applyConfig(XiaomiProtocol.CONFIG_ADAPTIVE_SOUND, byteArrayOf(if (enabled) 1 else 0))
+
+    suspend fun setAdaptiveAnc(enabled: Boolean): Boolean =
+        applyConfig(XiaomiProtocol.CONFIG_ADAPTIVE_ANC, byteArrayOf(if (enabled) 1 else 0))
+
+    suspend fun setCustomizedAnc(enabled: Boolean): Boolean =
+        applyConfig(XiaomiProtocol.CONFIG_CUSTOMIZED_ANC, byteArrayOf(if (enabled) 1 else 0))
+
+    suspend fun setEarDetection(enabled: Boolean): Boolean = withContext(Dispatchers.IO) {
+        cancelScheduledRelease()
+        val command: XiaomiProtocol.Message
+        synchronized(stateLock) {
+            if (!authenticated || shutdown) {
+                _lastError.value = "Not connected"
+                return@withContext false
+            }
+            command = XiaomiProtocol.encodeSetEarDetection(nextSequenceLocked(), enabled)
+        }
+        if (!sendMessage(command)) {
+            _lastError.value = "Failed to update ear detection"
+            return@withContext false
+        }
+        synchronized(stateLock) {
+            _config.value = _config.value.copy(earDetection = enabled)
+        }
+        _lastError.value = null
+        true
     }
 
     /** Disconnects and clears cached device state (explicit Disconnect button). */
@@ -685,6 +817,8 @@ class BudsBluetoothManager private constructor(
                 _batteryInfo.value = BatteryInfo()
                 _ancMode.value = AncMode.OFF
                 _deviceInfo.value = XiaomiProtocol.DeviceInfo()
+                _config.value = BudsConfig()
+                _wearing.value = null
             }
             _connectionState.value = ConnectionState.DISCONNECTED
             if (error != null) _lastError.value = error
@@ -744,6 +878,7 @@ class BudsBluetoothManager private constructor(
         private const val INITIAL_QUERY_TIMEOUT_MS = 2_000L
         private const val QUERY_TIMEOUT_MS = 2_000L
         private const val VERIFY_TIMEOUT_MS = 1_500L
+        private const val CONFIG_QUERY_TIMEOUT_MS = 1_200L
         private const val COMMAND_VERIFY_ATTEMPTS = 3
 
         @Volatile

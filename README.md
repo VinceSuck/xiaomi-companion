@@ -61,17 +61,25 @@ Xiaomi Companion replaces the official Xiaomi Earbuds app for everyday battery a
 - Tapping the header, battery, earbuds or empty background opens the app; the three mode buttons send ANC commands.
 - Header and controls stay pinned to opposite edges as the widget is resized taller.
 
+### Equalizer and touch controls
+
+- **Equalizer presets** (Balanced, Treble boost, Bass boost, Voice, Volume boost, Custom) read and applied over the control channel on supported models.
+- **Per-side touch controls** for single tap, double tap, triple tap and long press, read from the earbuds and editable from the app.
+- **Device settings** such as dual-device connection, auto answer, adaptive sound, adaptive ANC, personalized ANC and in-ear detection appear only when the connected earbuds report them.
+- **Device information** now includes firmware version and live in-ear wear status.
+- Model profiles match the advertised Bluetooth name and control which settings are queried; unknown Xiaomi / REDMI devices still get battery and noise control.
+
 ### Supported earbuds
 
 - Verified on **REDMI Buds 8 Lite** over Classic Bluetooth RFCOMM (SPP), including mutual SAFER+ authentication and all three noise modes.
-- Other Xiaomi / REDMI earbuds using the same protocol may work; compatibility reports and packet captures are welcome.
-- Pure Kotlin protocol layer covered by JUnit tests for framing, TLVs, battery parsing, SAFER+ test vectors and ANC mode mapping.
+- Other Xiaomi / REDMI earbuds using the same protocol may work with model-specific feature profiles; compatibility reports and packet captures are welcome.
+- Pure Kotlin protocol layer covered by JUnit tests for framing, TLVs, battery parsing, SAFER+ test vectors, ANC mode mapping, config parsing and device profile matching.
 
 ### Upcoming features
 
 - Broader Xiaomi / REDMI earbud compatibility testing and device profiles.
 - Additional widget layouts and customization options.
-- More diagnostics for firmware, wear detection and state notifications.
+- Custom 10-band equalizer editing.
 - F-Droid publication and additional release channels.
 
 ---
@@ -149,7 +157,8 @@ FE DC BA | type | opcode | lengthHi lengthLo | [00 if response] | seq | payload.
 - **Authentication** — custom Android Bluetooth SAFER+ challenge/response (128-bit key, 8 rounds) on `AUTH_CHALLENGE` (`0x50`) and `AUTH_CONFIRM` (`0x51`); both sides challenge each other before any device query is sent.
 - **`GET_DEVICE_INFO` (`0x02`)** — firmware, VID/PID and battery TLV (`0x07`)
 - **`GET_DEVICE_RUN_INFO` (`0x09`)** — current noise mode TLV (`0x09`), wear state (`0x0A`)
-- **`ANC` (`0x08`)** — payload `02 04 mode` with mode `00` Off, `01` ANC, `02` Transparency
+- **`ANC` (`0x08`)** — payload `02 04 mode` with mode `00` Off, `01` ANC, `02` Transparency; subcommand `02 06 value` controls in-ear detection
+- **`GET_CONFIG` (`0xF3`)** and **`SET_CONFIG` (`0xF2`)** — read/write config values such as equalizer preset (`0x07`), gestures (`0x02`), dual connection (`0x04`), auto answer (`0x03`) and adaptive sound/ANC (`0x29`, `0x25`, `0x3B`)
 - **`REPORT_STATUS` (`0x0E`)** and **`NOTIFY_CONFIG` (`0xF4`)** — unsolicited state pushes; each is ACKed with a response frame using the same sequence number.
 
 Battery bytes are ordered left, right, case; bit 7 is the charging flag, bits 0–6 are the percentage and `0xFF` means unknown. ANC commands are verified by querying `GET_DEVICE_RUN_INFO` and checking the reported mode.
