@@ -59,6 +59,16 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) {
+            // The Xiaomi control socket allows only one controller at a time.
+            // Free it when our app goes to the background so the official
+            // Xiaomi Earbuds app can connect when opened.
+            BudsBluetoothManager.getInstance()?.releaseConnection()
+        }
+    }
 }
 
 @Composable

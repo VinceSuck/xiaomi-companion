@@ -1,5 +1,10 @@
 # REDMI Buds 8 Lite - Technical Feasibility Report
 
+> **Note:** This was the initial feasibility research. The framing, SAFER+
+> authentication and opcodes below have since been corrected against the
+> community implementations; see **Bluetooth Protocol Notes** in `README.md`
+> and `XiaomiProtocol.kt` for the protocol actually implemented.
+
 ## 1. Communication Protocol
 
 ### Transport Layer

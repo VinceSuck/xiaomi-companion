@@ -3,21 +3,30 @@ package com.redmi.buds.widget.bluetooth
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.util.Log
 import com.redmi.buds.widget.device.AncMode
 import com.redmi.buds.widget.device.BatteryInfo
 import com.redmi.buds.widget.protocol.XiaomiProtocol
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -25,12 +34,15 @@ import java.security.SecureRandom
 import java.util.UUID
 
 /**
- * Owns the RFCOMM connection to a pair of Xiaomi/Redmi earbuds and exposes
- * connection, battery and ANC state as [StateFlow]s.
+ * Owns the Bluetooth Classic RFCOMM control connection to a pair of
+ * Xiaomi/Redmi earbuds and exposes connection, battery and ANC state as
+ * [StateFlow]s.
  *
- * All socket I/O is serialized through a single lock and performed on the IO
- * dispatcher so callers (Activities and Widget receivers) never block the main
- * thread.
+ * The Xiaomi control socket (SPP UUID `0000fd2d-...`) can normally be opened
+ * by only one app at a time. If the Xiaomi Earbuds companion app (or another
+ * controller) holds the socket, connecting fails with a clear error message.
+ * The widget releases the socket shortly after an action so the companion app
+ * can take over again; the app releases it when sent to the background.
  */
 @SuppressLint("MissingPermission")
 class BudsBluetoothManager private constructor(
@@ -46,16 +58,43 @@ class BudsBluetoothManager private constructor(
 
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val ioLock = Any()
+    private val connectMutex = Mutex()
+    private val stateLock = Any()
+    private val writeLock = Any()
     private val random = SecureRandom()
     private val serviceUuid = UUID.fromString(XiaomiProtocol.SERVICE_UUID)
+    private val adapter: BluetoothAdapter? =
+        (context.applicationContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
 
+    @Volatile
     private var socket: BluetoothSocket? = null
+    @Volatile
     private var inputStream: InputStream? = null
+    @Volatile
     private var outputStream: OutputStream? = null
-    private var currentSequence = 0
+    @Volatile
+    private var releaseJob: Job? = null
+
+    // All fields below are guarded by stateLock unless marked volatile.
+    private var sessionId = 0
+    private var sequenceNumber = 0
+    @Volatile
     private var authenticated = false
-    private var closed = false
+    @Volatile
+    private var shutdown = false
+    private val pendingResponses = mutableMapOf<Int, CompletableDeferred<XiaomiProtocol.Message?>>()
+
+    // Authentication state.
+    private var authDeadlineMs = 0L
+    private var authStartFrame: ByteArray? = null
+    private var authPending = false
+    private var authNextRetryMs = 0L
+    private var authConfirmSent = false
+    private var authConfirmPending = false
+    private var authConfirmFrame: ByteArray? = null
+    private var authNextConfirmRetryMs = 0L
+    private var answeredPeerChallenge = false
+    private var authFailureReason: String? = null
 
     private val _connectionState = MutableStateFlow(ConnectionState.DISCONNECTED)
     val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
@@ -82,6 +121,9 @@ class BudsBluetoothManager private constructor(
     val isConnected: Boolean
         get() = _connectionState.value == ConnectionState.CONNECTED
 
+    private val isShutdown: Boolean
+        get() = shutdown
+
     /** Starts a connection without suspending. */
     fun connectAsync() {
         scope.launch { connect() }
@@ -89,124 +131,427 @@ class BudsBluetoothManager private constructor(
 
     /** Connects, authenticates and performs the initial device queries. */
     suspend fun connect(): Boolean = withContext(Dispatchers.IO) {
-        if (closed) return@withContext false
-        synchronized(ioLock) { connectLocked() }
+        cancelScheduledRelease()
+        connectMutex.withLock { connectInternal() }
     }
 
-    private fun connectLocked(): Boolean {
-        if (authenticated && _connectionState.value == ConnectionState.CONNECTED) return true
-        if (_connectionState.value != ConnectionState.DISCONNECTED) cleanupLocked()
+    private suspend fun connectInternal(): Boolean {
+        synchronized(stateLock) {
+            if (shutdown) return false
+            if (authenticated && _connectionState.value == ConnectionState.CONNECTED) return true
+        }
 
+        // Drop any stale socket before opening a fresh control channel.
+        cleanupConnection()
+        val session: Int
+        synchronized(stateLock) {
+            if (shutdown) return false
+            session = ++sessionId
+        }
         _connectionState.value = ConnectionState.CONNECTING
         _lastError.value = null
-        Log.d(TAG, "Connecting to ${device.address}")
 
-        return try {
-            val newSocket = device.createRfcommSocketToServiceRecord(serviceUuid)
-            socket = newSocket
-            newSocket.connect()
-            inputStream = newSocket.inputStream
-            outputStream = newSocket.outputStream
-
-            _connectionState.value = ConnectionState.AUTHENTICATING
-            if (!authenticateLocked()) {
-                throw IOException("Authentication handshake failed")
-            }
-
-            queryTargetInfoLocked()
-            queryRunInfoLocked()
-
-            _connectionState.value = ConnectionState.CONNECTED
-            _lastError.value = null
-            Log.d(TAG, "Connected and authenticated to ${device.address}")
-            true
+        val newSocket: BluetoothSocket = try {
+            openSocket(session)
         } catch (e: Exception) {
             Log.e(TAG, "Connection failed", e)
-            _lastError.value = friendlyError(e)
-            cleanupLocked()
-            false
+            cleanupConnection(session, friendlyError(e))
+            return false
         }
-    }
 
-    private fun authenticateLocked(): Boolean {
-        for (attempt in 1..MAX_AUTH_RETRIES) {
-            try {
-                val challenge = ByteArray(AUTH_CHALLENGE_SIZE).also(random::nextBytes)
-                val payload = XiaomiProtocol.authPayload(nextSequence(), challenge)
-                val frame = XiaomiProtocol.encodeFrame(
-                    flags = XiaomiProtocol.FLAG_COMMAND or XiaomiProtocol.FLAG_WANTS_ANSWER,
-                    opcode = XiaomiProtocol.OPCODE_AUTH,
-                    payload = payload
-                )
-                writeFrameLocked(frame)
-                val response = readFrameLocked(AUTH_TIMEOUT_MS)
-                val status = response?.let { XiaomiProtocol.responseStatus(it.payload) }
-                if (status == 0) {
-                    authenticated = true
-                    Log.d(TAG, "Authentication succeeded on attempt $attempt")
-                    return true
+        val input: InputStream
+        val output: OutputStream
+        try {
+            input = newSocket.inputStream
+            output = newSocket.outputStream
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to open socket streams", e)
+            cleanupConnection(session, friendlyError(e))
+            return false
+        }
+
+        synchronized(stateLock) {
+            if (shutdown || sessionId != session) {
+                closeQuietly(newSocket)
+                return false
+            }
+            inputStream = input
+            outputStream = output
+            _connectionState.value = ConnectionState.AUTHENTICATING
+            val now = nowMs()
+            val challenge = ByteArray(XiaomiProtocol.AUTH_CHALLENGE_SIZE).also(random::nextBytes)
+            val startSeq = nextSequenceLocked()
+            val startBytes = XiaomiProtocol.encode(
+                XiaomiProtocol.encodeStartAuthentication(startSeq, challenge)
+            )
+            authStartFrame = startBytes
+            authPending = true
+            authNextRetryMs = now + AUTH_CHALLENGE_RETRY_MS
+            authDeadlineMs = now + AUTH_TOTAL_TIMEOUT_MS
+            authConfirmSent = false
+            authConfirmPending = false
+            authConfirmFrame = null
+            answeredPeerChallenge = false
+            authFailureReason = null
+        }
+        startReader(session, input)
+        sendBytes(authStartFrame ?: ByteArray(0))
+
+        // Wait for the mutual SAFER+ handshake handled by the reader thread.
+        while (true) {
+            delay(100)
+            var frameToSend: ByteArray? = null
+            var doneOk = false
+            var failure: String? = null
+            var stale = false
+
+            synchronized(stateLock) {
+                when {
+                    shutdown || sessionId != session -> stale = true
+                    authenticated -> doneOk = true
+                    authFailureReason != null -> failure = authFailureReason
+                    else -> {
+                        val now = nowMs()
+                        if (now >= authDeadlineMs) {
+                            failure = "Authentication timed out. Close the Xiaomi Earbuds app " +
+                                "(the control socket allows only one app at a time) and retry."
+                        } else if (authPending && now >= authNextRetryMs) {
+                            frameToSend = authStartFrame
+                            authNextRetryMs = now + AUTH_CHALLENGE_RETRY_MS
+                        } else if (authConfirmPending && now >= authNextConfirmRetryMs) {
+                            frameToSend = authConfirmFrame
+                            authNextConfirmRetryMs = now + AUTH_CONFIRM_RETRY_MS
+                        }
+                    }
                 }
-                Log.w(TAG, "Authentication attempt $attempt failed (status=$status)")
+            }
+
+            frameToSend?.let { sendBytes(it) }
+            if (stale) return false
+            if (doneOk) break
+            if (failure != null) {
+                cleanupConnection(session, failure)
+                return false
+            }
+        }
+
+        synchronized(stateLock) {
+            if (sessionId != session || shutdown) return false
+            _connectionState.value = ConnectionState.CONNECTED
+            _lastError.value = null
+        }
+        Log.d(TAG, "Authenticated with ${device.address}")
+
+        // Best effort initial state fetch; async REPORT_STATUS pushes also update state.
+        coroutineScope {
+            val info = async {
+                requestAndAwait({ XiaomiProtocol.encodeGetDeviceInfo(it) }, INITIAL_QUERY_TIMEOUT_MS)
+            }
+            val runInfo = async {
+                requestAndAwait({ XiaomiProtocol.encodeGetDeviceRunInfo(it) }, INITIAL_QUERY_TIMEOUT_MS)
+            }
+            info.await()
+            runInfo.await()
+        }
+
+        return synchronized(stateLock) { sessionId == session && authenticated && !shutdown }
+    }
+
+    private fun openSocket(session: Int): BluetoothSocket {
+        try {
+            adapter?.cancelDiscovery()
+        } catch (_: Exception) {
+        }
+
+        val candidates = mutableListOf<() -> BluetoothSocket>()
+        candidates += { device.createRfcommSocketToServiceRecord(serviceUuid) }
+        candidates += { device.createInsecureRfcommSocketToServiceRecord(serviceUuid) }
+        // Legacy Android fallback for RFCOMM channel 1 when SDP fails.
+        candidates += {
+            @Suppress("UNCHECKED_CAST")
+            device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
+                .invoke(device, 1) as BluetoothSocket
+        }
+
+        var lastError: Exception? = null
+        for (create in candidates) {
+            val candidate = try {
+                create()
             } catch (e: Exception) {
-                Log.w(TAG, "Authentication attempt $attempt error: ${e.message}")
+                lastError = e
+                continue
             }
-            if (attempt < MAX_AUTH_RETRIES) sleepQuietly(500)
+            synchronized(stateLock) {
+                if (shutdown || sessionId != session) {
+                    closeQuietly(candidate)
+                    throw IOException("Connection cancelled")
+                }
+                socket = candidate
+            }
+            try {
+                candidate.connect()
+                return candidate
+            } catch (e: Exception) {
+                lastError = e
+                closeQuietly(candidate)
+                synchronized(stateLock) {
+                    if (socket === candidate) socket = null
+                }
+            }
         }
-        return false
+        throw lastError ?: IOException("Could not open the RFCOMM control socket")
     }
 
-    private fun queryTargetInfoLocked() {
-        try {
-            val response = exchangeLocked(
-                flags = XiaomiProtocol.FLAG_COMMAND or XiaomiProtocol.FLAG_WANTS_ANSWER,
-                opcode = XiaomiProtocol.OPCODE_GET_TARGET_INFO,
-                payload = XiaomiProtocol.requestPayload(nextSequence()),
-                timeoutMs = QUERY_TIMEOUT_MS
-            )
-            if (response != null && XiaomiProtocol.responseStatus(response.payload) == 0) {
-                val data = XiaomiProtocol.responseData(response.payload)
-                _deviceInfo.value = XiaomiProtocol.parseTargetInfo(data)
-            } else {
-                Log.w(TAG, "No valid GET_TARGET_INFO response")
+    private fun startReader(session: Int, input: InputStream) {
+        val thread = Thread {
+            val decoder = XiaomiProtocol.FrameDecoder()
+            val buffer = ByteArray(1024)
+            try {
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) throw IOException("Connection closed by earbuds")
+                    if (count == 0) continue
+                    val chunk = buffer.copyOf(count)
+                    for (message in decoder.push(chunk)) {
+                        if (!isCurrentSession(session)) return@Thread
+                        processMessage(session, message)
+                    }
+                }
+            } catch (e: Exception) {
+                if (!shutdown && isCurrentSession(session)) {
+                    Log.w(TAG, "Reader stopped", e)
+                    cleanupConnection(session, lostConnectionMessage(e))
+                }
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "GET_TARGET_INFO failed: ${e.message}")
+        }
+        thread.isDaemon = true
+        thread.name = "BudsRfcommReader"
+        thread.start()
+    }
+
+    private fun isCurrentSession(session: Int): Boolean =
+        synchronized(stateLock) { !shutdown && sessionId == session }
+
+    private fun processMessage(session: Int, message: XiaomiProtocol.Message) {
+        when (message.opcode) {
+            XiaomiProtocol.OPCODE_AUTH_CHALLENGE,
+            XiaomiProtocol.OPCODE_AUTH_CONFIRM -> {
+                handleAuthentication(session, message)
+                return
+            }
+            XiaomiProtocol.OPCODE_GET_DEVICE_INFO -> {
+                val result = XiaomiProtocol.parseDeviceInfo(message.payload)
+                synchronized(stateLock) {
+                    if (sessionId != session) return
+                    _deviceInfo.value = result.info
+                    result.battery?.let {
+                        _batteryInfo.value = XiaomiProtocol.mergeBattery(_batteryInfo.value, it)
+                    }
+                }
+            }
+            XiaomiProtocol.OPCODE_GET_DEVICE_RUN_INFO -> {
+                val result = XiaomiProtocol.parseRunInfo(message.payload, _batteryInfo.value)
+                synchronized(stateLock) {
+                    if (sessionId != session) return
+                    result.battery?.let { _batteryInfo.value = it }
+                    result.ancMode?.let { _ancMode.value = it }
+                }
+            }
+            XiaomiProtocol.OPCODE_REPORT_STATUS -> {
+                val result = XiaomiProtocol.parseDeviceUpdate(message.payload, _batteryInfo.value)
+                synchronized(stateLock) {
+                    if (sessionId != session) return
+                    result.battery?.let { _batteryInfo.value = it }
+                    result.ancMode?.let { _ancMode.value = it }
+                }
+                sendBytes(XiaomiProtocol.encode(XiaomiProtocol.encodeStatusAck(message.sequence)))
+            }
+            XiaomiProtocol.OPCODE_NOTIFY_CONFIG -> {
+                val result = XiaomiProtocol.parseNotifyConfig(message.payload)
+                synchronized(stateLock) {
+                    if (sessionId != session) return
+                    result.ancMode?.let { _ancMode.value = it }
+                }
+                sendBytes(XiaomiProtocol.encode(XiaomiProtocol.encodeNotifyConfigAck(message.sequence)))
+            }
+        }
+
+        if (message.type == XiaomiProtocol.TYPE_RESPONSE) {
+            val waiter = synchronized(stateLock) { pendingResponses.remove(message.sequence) }
+            waiter?.complete(message)
         }
     }
 
-    private fun queryRunInfoLocked() {
-        try {
-            val response = exchangeLocked(
-                flags = XiaomiProtocol.FLAG_COMMAND or XiaomiProtocol.FLAG_WANTS_ANSWER,
-                opcode = XiaomiProtocol.OPCODE_GET_DEVICE_RUN_INFO,
-                payload = XiaomiProtocol.requestPayload(nextSequence()),
-                timeoutMs = QUERY_TIMEOUT_MS
-            )
-            if (response != null && XiaomiProtocol.responseStatus(response.payload) == 0) {
-                val data = XiaomiProtocol.responseData(response.payload)
-                val info = XiaomiProtocol.parseRunInfo(data, _batteryInfo.value)
-                info.battery?.let { _batteryInfo.value = it }
-                info.ancMode?.let { _ancMode.value = it }
-            } else {
-                Log.w(TAG, "No valid GET_DEVICE_RUN_INFO response")
+    private fun handleAuthentication(session: Int, message: XiaomiProtocol.Message) {
+        if (message.opcode == XiaomiProtocol.OPCODE_AUTH_CHALLENGE) {
+            if (message.type == XiaomiProtocol.TYPE_RESPONSE) {
+                // Earbuds answered our challenge: send AUTH_CONFIRM once.
+                var frameToSend: ByteArray? = null
+                synchronized(stateLock) {
+                    if (sessionId != session || authenticated) return
+                    authPending = false
+                    if (!authConfirmSent) {
+                        val seq = nextSequenceLocked()
+                        val bytes = XiaomiProtocol.encode(XiaomiProtocol.encodeAuthConfirm(seq))
+                        authConfirmSent = true
+                        authConfirmPending = true
+                        authConfirmFrame = bytes
+                        authNextConfirmRetryMs = nowMs() + AUTH_CONFIRM_RETRY_MS
+                        frameToSend = bytes
+                    }
+                }
+                frameToSend?.let { sendBytes(it) }
+            } else if (message.payload.size >= 17) {
+                // Earbuds challenged us: answer with SAFER+(SEQ, keySchedule(challenge)).
+                val challenge = message.payload.copyOfRange(1, 17)
+                val response = XiaomiProtocol.encode(
+                    XiaomiProtocol.encodeChallengeResponse(message.sequence, challenge)
+                )
+                synchronized(stateLock) {
+                    if (sessionId != session) return
+                    authPending = false
+                    authConfirmPending = false
+                    answeredPeerChallenge = true
+                }
+                sendBytes(response)
             }
-        } catch (e: Exception) {
-            Log.w(TAG, "GET_DEVICE_RUN_INFO failed: ${e.message}")
+        } else {
+            // AUTH_CONFIRM
+            if (message.type == XiaomiProtocol.TYPE_RESPONSE) {
+                synchronized(stateLock) {
+                    if (sessionId != session) return
+                    authPending = false
+                    authConfirmPending = false
+                    if (answeredPeerChallenge) authenticated = true
+                }
+            } else {
+                val status = if (message.payload.size >= 2) {
+                    message.payload[1].toInt() and 0xFF
+                } else {
+                    0
+                }
+                sendBytes(XiaomiProtocol.encode(XiaomiProtocol.encodeAuthConfirmResponse(message.sequence)))
+                synchronized(stateLock) {
+                    if (sessionId != session) return
+                    authPending = false
+                    authConfirmPending = false
+                    if (status != 0) {
+                        authFailureReason = "Earbuds rejected authentication (status=0x%02X)".format(status)
+                    } else {
+                        authenticated = true
+                    }
+                }
+            }
         }
+    }
+
+    private fun nextSequenceLocked(): Int {
+        val sequence = sequenceNumber
+        sequenceNumber = (sequenceNumber + 1) and 0xFF
+        return sequence
+    }
+
+    private suspend fun requestAndAwait(
+        build: (Int) -> XiaomiProtocol.Message,
+        timeoutMs: Long
+    ): XiaomiProtocol.Message? {
+        val deferred = CompletableDeferred<XiaomiProtocol.Message?>()
+        val message: XiaomiProtocol.Message
+        synchronized(stateLock) {
+            if (!authenticated || shutdown) return null
+            val sequence = nextSequenceLocked()
+            message = build(sequence)
+            pendingResponses[sequence] = deferred
+        }
+        if (!sendMessage(message)) {
+            synchronized(stateLock) { pendingResponses.remove(message.sequence) }
+            return null
+        }
+        return try {
+            withTimeoutOrNull(timeoutMs) { deferred.await() }
+        } finally {
+            synchronized(stateLock) { pendingResponses.remove(message.sequence) }
+        }
+    }
+
+    private fun sendMessage(message: XiaomiProtocol.Message): Boolean =
+        sendBytes(XiaomiProtocol.encode(message))
+
+    private fun sendBytes(bytes: ByteArray): Boolean {
+        var error: IOException? = null
+        val ok = synchronized(writeLock) {
+            val out = outputStream
+            if (out == null) return@synchronized false
+            try {
+                out.write(bytes)
+                out.flush()
+                true
+            } catch (e: IOException) {
+                error = e
+                false
+            }
+        }
+        if (!ok && error != null) {
+            val session = synchronized(stateLock) { sessionId }
+            cleanupConnection(session, lostConnectionMessage(error!!))
+        }
+        return ok
     }
 
     /** Re-queries battery and ANC state over the existing connection. */
     suspend fun refresh(): Boolean = withContext(Dispatchers.IO) {
-        synchronized(ioLock) {
-            if (!authenticated) return@synchronized false
-            queryRunInfoLocked()
-            true
-        }
+        cancelScheduledRelease()
+        val connected = synchronized(stateLock) { authenticated }
+        if (!connected) return@withContext false
+        val info = requestAndAwait({ XiaomiProtocol.encodeGetDeviceInfo(it) }, QUERY_TIMEOUT_MS)
+        val runInfo = requestAndAwait({ XiaomiProtocol.encodeGetDeviceRunInfo(it) }, QUERY_TIMEOUT_MS)
+        info != null || runInfo != null
     }
 
-    /** Switches the earbuds ANC mode. */
+    /**
+     * Switches the earbuds noise-control mode and verifies the result by
+     * reading the current mode back from the earbuds.
+     */
     suspend fun switchAncMode(mode: AncMode): Boolean = withContext(Dispatchers.IO) {
-        synchronized(ioLock) { switchAncModeLocked(mode) }
+        cancelScheduledRelease()
+        val command: XiaomiProtocol.Message
+        synchronized(stateLock) {
+            if (!authenticated) {
+                _lastError.value = "Not connected"
+                return@withContext false
+            }
+            command = XiaomiProtocol.encodeSetAncMode(nextSequenceLocked(), mode)
+        }
+
+        if (!sendMessage(command)) {
+            _lastError.value = "Failed to send ANC command"
+            return@withContext false
+        }
+
+        var verified = false
+        for (attempt in 0 until COMMAND_VERIFY_ATTEMPTS) {
+            val response = requestAndAwait(
+                { XiaomiProtocol.encodeGetDeviceRunInfo(it) },
+                VERIFY_TIMEOUT_MS
+            )
+            val reported = response?.let {
+                XiaomiProtocol.parseRunInfo(it.payload, _batteryInfo.value).ancMode
+            }
+            if (reported == mode || _ancMode.value == mode) {
+                verified = true
+                break
+            }
+            if (attempt < COMMAND_VERIFY_ATTEMPTS - 1) delay(150)
+        }
+
+        if (verified) {
+            _lastError.value = null
+            Log.d(TAG, "ANC mode confirmed as $mode")
+            true
+        } else {
+            _lastError.value = "Earbuds did not confirm ${mode.label} mode"
+            false
+        }
     }
 
     /** Switches the earbuds ANC mode without suspending. */
@@ -214,146 +559,139 @@ class BudsBluetoothManager private constructor(
         scope.launch { switchAncMode(mode) }
     }
 
-    private fun switchAncModeLocked(mode: AncMode): Boolean {
-        if (!authenticated || outputStream == null) {
-            _lastError.value = "Not connected"
-            return false
-        }
-        return try {
-            val response = exchangeLocked(
-                flags = XiaomiProtocol.FLAG_COMMAND or XiaomiProtocol.FLAG_WANTS_ANSWER,
-                opcode = XiaomiProtocol.OPCODE_SET_TARGET_INFO,
-                payload = XiaomiProtocol.setAncPayload(nextSequence(), mode),
-                timeoutMs = COMMAND_TIMEOUT_MS
-            )
-            if (response != null && XiaomiProtocol.responseStatus(response.payload) == 0) {
-                _ancMode.value = mode
-                _lastError.value = null
-                Log.d(TAG, "ANC mode switched to $mode")
-                true
-            } else {
-                _lastError.value = "Earbuds rejected ANC mode change"
-                false
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error switching ANC mode", e)
-            _lastError.value = friendlyError(e)
-            cleanupLocked()
-            false
-        }
-    }
-
-    private fun exchangeLocked(
-        flags: Int,
-        opcode: Int,
-        payload: ByteArray,
-        timeoutMs: Int
-    ): XiaomiProtocol.Frame? {
-        writeFrameLocked(XiaomiProtocol.encodeFrame(flags, opcode, payload))
-        return readFrameLocked(timeoutMs)
-    }
-
-    private fun writeFrameLocked(frame: ByteArray) {
-        val out = outputStream ?: throw IOException("Output stream not available")
-        out.write(frame)
-        out.flush()
-    }
-
-    private fun readFrameLocked(timeoutMs: Int): XiaomiProtocol.Frame? {
-        val header = readExactLocked(XiaomiProtocol.HEADER_SIZE, timeoutMs) ?: return null
-        val totalLength = XiaomiProtocol.frameLength(header) ?: throw IOException("Invalid frame header")
-        val remainder = readExactLocked(totalLength - XiaomiProtocol.HEADER_SIZE, timeoutMs) ?: return null
-        val frameBytes = header + remainder
-        return XiaomiProtocol.decodeFrame(frameBytes) ?: throw IOException("Invalid frame body")
-    }
-
-    private fun readExactLocked(count: Int, timeoutMs: Int): ByteArray? {
-        if (count <= 0) return ByteArray(0)
-        val stream = inputStream ?: throw IOException("Input stream not available")
-        val buffer = ByteArray(count)
-        var offset = 0
-        val deadline = System.nanoTime() + timeoutMs * 1_000_000L
-
-        while (offset < count) {
-            val available = stream.available()
-            if (available > 0) {
-                val toRead = minOf(available, count - offset)
-                val read = stream.read(buffer, offset, toRead)
-                if (read < 0) throw IOException("Stream closed")
-                offset += read
-            } else {
-                if (System.nanoTime() > deadline) return null
-                sleepQuietly(5)
-            }
-        }
-        return buffer
-    }
-
-    private fun nextSequence(): Int {
-        val sequence = currentSequence
-        currentSequence = (currentSequence + 1) and 0xFF
-        return sequence
-    }
-
-    /** Closes the connection without suspending. */
-    fun close() {
-        closed = true
-        scope.cancel()
-        synchronized(ioLock) { cleanupLocked() }
-    }
-
-    private fun cleanupLocked() {
-        authenticated = false
-        try {
-            inputStream?.close()
-        } catch (_: Exception) {
-        }
-        try {
-            outputStream?.close()
-        } catch (_: Exception) {
-        }
-        try {
-            socket?.close()
-        } catch (_: Exception) {
-        }
-        inputStream = null
-        outputStream = null
-        socket = null
-        _connectionState.value = ConnectionState.DISCONNECTED
-    }
-
-    /** Clears cached device state and disconnects. */
+    /** Disconnects and clears cached device state (explicit Disconnect button). */
     suspend fun disconnect() = withContext(Dispatchers.IO) {
-        synchronized(ioLock) {
-            cleanupLocked()
-            _batteryInfo.value = BatteryInfo()
-            _ancMode.value = AncMode.OFF
-            _deviceInfo.value = XiaomiProtocol.DeviceInfo()
-            _lastError.value = null
+        cancelScheduledRelease()
+        cleanupConnection(clearState = true, clearError = true)
+    }
+
+    /**
+     * Releases the RFCOMM socket without clearing cached battery/ANC state.
+     * Useful so the Xiaomi Earbuds companion app can acquire the control
+     * socket when our app is backgrounded or the widget is idle.
+     */
+    fun releaseConnection() {
+        cancelScheduledRelease()
+        cleanupConnection()
+    }
+
+    /**
+     * Releases the control socket after [delayMs] unless another command
+     * cancels the schedule. Runs [onReleased] after the socket is freed so UI
+     * can refresh its "tap to connect" state.
+     */
+    fun scheduleRelease(delayMs: Long, onReleased: () -> Unit = {}) {
+        releaseJob?.cancel()
+        releaseJob = scope.launch {
+            delay(delayMs)
+            val wasAuthenticated = synchronized(stateLock) { authenticated }
+            if (wasAuthenticated) {
+                cleanupConnection()
+                onReleased()
+            }
+        }
+    }
+
+    private fun cancelScheduledRelease() {
+        releaseJob?.cancel()
+        releaseJob = null
+    }
+
+    /** Closes the connection without suspending and shuts down this manager. */
+    fun close() {
+        shutdown = true
+        cancelScheduledRelease()
+        scope.cancel()
+        cleanupConnection(clearState = true, clearError = true)
+    }
+
+    private fun cleanupConnection(
+        expectedSession: Int? = null,
+        error: String? = null,
+        clearState: Boolean = false,
+        clearError: Boolean = false
+    ) {
+        val socketToClose: BluetoothSocket?
+        val inputToClose: InputStream?
+        val outputToClose: OutputStream?
+        val pendingToCancel: List<CompletableDeferred<XiaomiProtocol.Message?>>
+        synchronized(stateLock) {
+            if (expectedSession != null && sessionId != expectedSession) return
+            sessionId++
+            authenticated = false
+            authPending = false
+            authConfirmPending = false
+            authStartFrame = null
+            authConfirmFrame = null
+            authConfirmSent = false
+            answeredPeerChallenge = false
+            authFailureReason = null
+            socketToClose = socket
+            inputToClose = inputStream
+            outputToClose = outputStream
+            socket = null
+            inputStream = null
+            outputStream = null
+            pendingToCancel = pendingResponses.values.toList()
+            pendingResponses.clear()
+            if (clearState) {
+                _batteryInfo.value = BatteryInfo()
+                _ancMode.value = AncMode.OFF
+                _deviceInfo.value = XiaomiProtocol.DeviceInfo()
+            }
+            _connectionState.value = ConnectionState.DISCONNECTED
+            if (error != null) _lastError.value = error
+            if (clearError) _lastError.value = null
+        }
+        pendingToCancel.forEach { it.complete(null) }
+        closeQuietly(inputToClose)
+        closeQuietly(outputToClose)
+        closeQuietly(socketToClose)
+    }
+
+    private fun closeQuietly(closeable: java.io.Closeable?) {
+        try {
+            closeable?.close()
+        } catch (_: Exception) {
         }
     }
 
     private fun friendlyError(e: Exception): String = when (e) {
         is SecurityException -> "Bluetooth permission denied"
-        is IOException -> e.message ?: "Bluetooth connection failed"
+        is IOException -> {
+            val message = e.message?.lowercase().orEmpty()
+            if (message.contains("refused") || message.contains("busy") ||
+                message.contains("socket") || message.contains("closed") ||
+                message.contains("read failed") || message.contains("timeout") ||
+                message.contains("cancelled") || message.contains("connection")
+            ) {
+                "Could not open the control channel. Close the Xiaomi Earbuds app " +
+                    "(the control socket allows only one app at a time), make sure the " +
+                    "buds aren't connected to another phone, then try again."
+            } else {
+                "Bluetooth connection failed: ${e.message ?: "unknown error"}"
+            }
+        }
         else -> e.message ?: "Unknown Bluetooth error"
     }
 
-    private fun sleepQuietly(millis: Long) {
-        try {
-            Thread.sleep(millis)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-        }
+    private fun lostConnectionMessage(e: Exception): String = when (e) {
+        is SecurityException -> "Bluetooth permission denied"
+        else -> "Connection to earbuds was lost. Close the Xiaomi Earbuds app if it " +
+            "is using the control channel, then try again."
     }
+
+    private fun nowMs(): Long = System.currentTimeMillis()
 
     companion object {
         private const val TAG = "BudsBluetoothManager"
-        private const val MAX_AUTH_RETRIES = 3
-        private const val AUTH_CHALLENGE_SIZE = 16
-        private const val AUTH_TIMEOUT_MS = 5000
-        private const val QUERY_TIMEOUT_MS = 5000
-        private const val COMMAND_TIMEOUT_MS = 3000
+        private const val AUTH_TOTAL_TIMEOUT_MS = 25_000L
+        private const val AUTH_CHALLENGE_RETRY_MS = 2_000L
+        private const val AUTH_CONFIRM_RETRY_MS = 5_000L
+        private const val INITIAL_QUERY_TIMEOUT_MS = 2_000L
+        private const val QUERY_TIMEOUT_MS = 2_000L
+        private const val VERIFY_TIMEOUT_MS = 1_500L
+        private const val COMMAND_VERIFY_ATTEMPTS = 3
 
         @Volatile
         private var instance: BudsBluetoothManager? = null
@@ -367,7 +705,7 @@ class BudsBluetoothManager private constructor(
          */
         fun getOrCreate(context: Context, address: String): BudsBluetoothManager? {
             val existing = instance
-            if (existing != null && existing.device.address == address && !existing.closed) {
+            if (existing != null && existing.device.address == address && !existing.isShutdown) {
                 return existing
             }
 
@@ -378,7 +716,7 @@ class BudsBluetoothManager private constructor(
                 val device = adapter.getRemoteDevice(address)
                 synchronized(this) {
                     val current = instance
-                    if (current != null && current.device.address == address && !current.closed) {
+                    if (current != null && current.device.address == address && !current.isShutdown) {
                         current
                     } else {
                         current?.close()
@@ -412,7 +750,7 @@ class BudsBluetoothManager private constructor(
 
         private fun bluetoothAdapter(context: Context): BluetoothAdapter? {
             val manager = context.applicationContext
-                .getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager
+                .getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
             return manager?.adapter
         }
     }

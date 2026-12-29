@@ -209,28 +209,48 @@ keystores and passwords out of version control — `.gitignore` already ignores
 
 ## Bluetooth Protocol Notes
 
-The app talks to the earbuds over Classic Bluetooth RFCOMM (SPP), service UUID
-`0000FD2D-0000-1000-8000-00805F9B34FB`.
+The app talks to the REDMI Buds 8 Lite over **Classic Bluetooth RFCOMM (SPP)**,
+not BLE/GATT. Service UUID: `0000fd2d-0000-1000-8000-00805f9b34fb`.
 
-Frames use the reverse-engineered Xiaomi format:
+Frames use the reverse-engineered Redmi Buds protocol:
 
 ```
-FE DC BA | flags | opcode | lengthHi lengthLo | payload... | EF
+FE DC BA | type | opcode | lengthHi lengthLo | [00 if response] | seq | payload... | EF
 ```
 
-- `GET_TARGET_INFO` (`0x02`) – vendor ID, product ID, device name
-- `GET_DEVICE_RUN_INFO` (`0x09`) – battery TLV (`0x07`) and noise state (`0x09`)
-- `SET_TARGET_INFO` (`0x08`, type `0x04`) – `00` Off, `01` ANC, `02` Transparency
-- `AUTH` (`0x11`) – challenge/response authentication handshake
+`length` counts the sequence byte plus the optional `00` response pad, so a
+complete frame is always `length + 8` bytes. Types are `C4` phone request,
+`04` response, `C0` earbuds request and `C7` earbuds notify.
 
-Battery bytes use bit 7 as the charging flag, bits 0–6 as the percentage and
-`0xFF` for unknown. See `FeasibilityReport.md` for the original protocol
-research and `XiaomiProtocol.kt` for the tested implementation.
+- **Authentication** – custom Android Bluetooth SAFER+ challenge/response
+  (128-bit key, 8 rounds) on `AUTH_CHALLENGE` (`0x50`) and `AUTH_CONFIRM`
+  (`0x51`); both sides challenge each other before any device query is sent.
+- `GET_DEVICE_INFO` (`0x02`) – firmware, VID/PID and battery TLV (`0x07`)
+- `GET_DEVICE_RUN_INFO` (`0x09`) – current noise mode TLV (`0x09`), wear state
+  (`0x0A`)
+- `ANC` (`0x08`) – payload `02 04 mode` with mode `00` Off, `01` ANC,
+  `02` Transparency
+- `REPORT_STATUS` (`0x0E`) and `NOTIFY_CONFIG` (`0xF4`) – unsolicited state
+  pushes; each is ACKed with a response frame using the same sequence number.
 
-> **Status:** The protocol code is structured and unit-tested, but the exact
-> authentication handshake and some TLVs can vary by firmware. Test on your
-> own earbuds and expect to adjust protocol details if a firmware revision
-> behaves differently.
+Battery bytes are ordered left, right, case; bit 7 is the charging flag, bits
+0–6 are the percentage and `0xFF` means unknown. ANC commands are verified by
+querying `GET_DEVICE_RUN_INFO` and checking the reported mode.
+
+### Coexistence with the Xiaomi Earbuds app
+
+The Xiaomi control socket can only be held by one app at a time. The widget
+releases the socket a couple of seconds after each tap and the app releases it
+when sent to the background, so the official app can take over again. If the
+official app (or another controller) currently owns the socket, connection
+fails with a clear message asking you to close it and retry.
+
+Protocol references: Gadgetbridge's `redmibuds` implementation (AGPL-3.0,
+protocol reference only), [Apechi/XiaomayEarbudsWin](https://github.com/Apechi/XiaomayEarbudsWin)
+(MIT; framing/auth/protocol cross-check) and [BudsLink](https://maniacx.github.io/BudsLink/redmi)
+(device compatibility/testing reports). The SAFER+ implementation is ported
+from the MIT-licensed XiaomayEarbudsWin implementation and checked against its
+published test vectors in `XiaomiProtocolTest`.
 
 ## Permissions
 
@@ -249,11 +269,13 @@ research and `XiaomiProtocol.kt` for the tested implementation.
 | `Unsupported class file major version` | Use JDK 17 and set `JAVA_HOME` |
 | Build stuck downloading Gradle | Check your network/proxy; the wrapper needs `services.gradle.org` once |
 | App cannot list paired devices | Grant Bluetooth / nearby-devices permission, or pair the buds first in system settings |
-| Widget shows “Not connected” | Tap the widget battery/status text to connect, or open the app and connect first |
-| `Authentication handshake failed` | Make sure the buds are not connected to the official Xiaomi app/another phone; retry |
+| Widget shows “Tap to connect” | Tap any mode button (or the subtitle/battery) to reconnect; the widget releases the control socket while idle |
+| Control channel cannot be opened | Close the Xiaomi Earbuds app (or any other controller), make sure the buds are not connected to another phone, then retry |
+| Authentication times out | Close apps holding the control socket, keep the buds nearby and awake, then retry |
 
 ## License / Disclaimer
 
 This project is for educational and interoperability purposes. Protocol
-research is based on community work such as Gadgetbridge and PairFree. This
-project is not affiliated with Xiaomi or Redmi.
+research is based on community work such as Gadgetbridge (AGPL-3.0),
+XiaomayEarbudsWin (MIT), BudsLink and PairFree. This project is not affiliated
+with Xiaomi or Redmi.

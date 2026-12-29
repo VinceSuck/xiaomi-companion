@@ -50,10 +50,19 @@ class BudsWidgetProvider : AppWidgetProvider() {
                 val pendingResult = goAsync()
                 val appContext = context.applicationContext
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                    val address = WidgetPreferences.getDeviceAddress(appContext, appWidgetId)
+                    val manager = address?.let { BudsBluetoothManager.getOrCreate(appContext, it) }
                     try {
-                        handleAction(appContext, appWidgetId, intent.action)
+                        if (manager != null) {
+                            handleAction(manager, intent.action)
+                        }
                     } finally {
                         updateWidget(appContext, appWidgetId)
+                        // Release the exclusive control socket shortly after the tap
+                        // so the Xiaomi Earbuds companion app can use it again.
+                        manager?.scheduleRelease(WIDGET_SOCKET_RELEASE_DELAY_MS) {
+                            updateAllWidgets(appContext)
+                        }
                         pendingResult.finish()
                     }
                 }
@@ -62,10 +71,7 @@ class BudsWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private suspend fun handleAction(context: Context, appWidgetId: Int, action: String?) {
-        val address = WidgetPreferences.getDeviceAddress(context, appWidgetId) ?: return
-        val manager = BudsBluetoothManager.getOrCreate(context, address) ?: return
-
+    private suspend fun handleAction(manager: BudsBluetoothManager, action: String?) {
         if (!manager.isConnected) {
             if (!manager.connect()) return
         }
@@ -79,6 +85,8 @@ class BudsWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val WIDGET_SOCKET_RELEASE_DELAY_MS = 2_500L
+
         const val ACTION_SET_ANC = "com.redmi.buds.widget.action.SET_ANC"
         const val ACTION_SET_TRANSPARENCY = "com.redmi.buds.widget.action.SET_TRANSPARENCY"
         const val ACTION_SET_OFF = "com.redmi.buds.widget.action.SET_OFF"
@@ -139,11 +147,12 @@ class BudsWidgetProvider : AppWidgetProvider() {
                 if (battery.isValid) 1.0f else 0.5f
             )
 
-            val connected = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED
-            val mode = manager?.ancMode?.value ?: AncMode.OFF
-            setButtonState(views, R.id.anc_button, connected && mode == AncMode.ANC)
-            setButtonState(views, R.id.transparency_button, connected && mode == AncMode.TRANSPARENCY)
-            setButtonState(views, R.id.off_button, connected && mode == AncMode.OFF)
+            // Keep the last known active mode highlighted even after the widget
+            // releases the control socket to coexist with the companion app.
+            val mode = manager?.ancMode?.value
+            setButtonState(views, R.id.anc_button, mode == AncMode.ANC)
+            setButtonState(views, R.id.transparency_button, mode == AncMode.TRANSPARENCY)
+            setButtonState(views, R.id.off_button, mode == AncMode.OFF)
 
             val ancIntent = actionIntent(context, ACTION_SET_ANC, appWidgetId, REQ_ANC)
             val transparencyIntent =

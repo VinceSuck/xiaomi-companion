@@ -12,108 +12,148 @@ import org.junit.Test
 
 class XiaomiProtocolTest {
 
-    @Test
-    fun encodeFrameBuildsHeaderLengthAndFooter() {
-        val payload = byteArrayOf(1, 2, 3)
-        val frame = XiaomiProtocol.encodeFrame(0xC0, 0x08, payload)
-
-        assertEquals(XiaomiProtocol.FRAME_OVERHEAD + payload.size, frame.size)
-        assertEquals(0xFE.toByte(), frame[0])
-        assertEquals(0xDC.toByte(), frame[1])
-        assertEquals(0xBA.toByte(), frame[2])
-        assertEquals(0xC0.toByte(), frame[3])
-        assertEquals(0x08.toByte(), frame[4])
-        assertEquals(0x00.toByte(), frame[5])
-        assertEquals(0x03.toByte(), frame[6])
-        assertArrayEquals(payload, frame.copyOfRange(7, 10))
-        assertEquals(0xEF.toByte(), frame.last())
-    }
+    private fun hex(value: String): ByteArray =
+        ByteArray(value.length / 2) { index ->
+            value.substring(index * 2, index * 2 + 2).toInt(16).toByte()
+        }
 
     @Test
-    fun encodeFrameSupportsLargePayloadLength() {
-        val payload = ByteArray(300) { it.toByte() }
-        val frame = XiaomiProtocol.encodeFrame(0x80, 0x02, payload)
-
-        assertEquals(0x01.toByte(), frame[5])
-        assertEquals(0x2C.toByte(), frame[6])
-        assertEquals(XiaomiProtocol.FRAME_OVERHEAD + 300, frame.size)
-        assertEquals(308, XiaomiProtocol.frameLength(frame))
-    }
-
-    @Test
-    fun decodeFrameRoundTripsEncodedFrame() {
-        val payload = byteArrayOf(0x02, 0x04, 0x01)
-        val encoded = XiaomiProtocol.encodeFrame(0xC0, 0x08, payload)
-
-        val decoded = XiaomiProtocol.decodeFrame(encoded)
-
-        assertNotNull(decoded)
-        assertEquals(0xC0, decoded!!.flags)
-        assertEquals(0x08, decoded.opcode)
-        assertArrayEquals(payload, decoded.payload)
-    }
-
-    @Test
-    fun decodeFrameRejectsMalformedInput() {
-        val valid = XiaomiProtocol.encodeFrame(0x80, 0x09, byteArrayOf(1, 2))
-
-        assertNull(XiaomiProtocol.decodeFrame(ByteArray(0)))
-        assertNull(XiaomiProtocol.decodeFrame(valid.copyOf(valid.size - 1)))
-        assertNull(XiaomiProtocol.decodeFrame(valid + byteArrayOf(0)))
-
-        val badHeader = valid.copyOf().also { it[0] = 0x00 }
-        assertNull(XiaomiProtocol.decodeFrame(badHeader))
-
-        val badFooter = valid.copyOf().also { it[it.size - 1] = 0x00 }
-        assertNull(XiaomiProtocol.decodeFrame(badFooter))
-    }
-
-    @Test
-    fun frameLengthRejectsInvalidHeaderAndTooLargePayload() {
-        assertNull(XiaomiProtocol.frameLength(byteArrayOf(1, 2, 3, 4, 5, 0, 0)))
-        val tooLarge = byteArrayOf(
-            0xFE.toByte(), 0xDC.toByte(), 0xBA.toByte(), 0, 0, 0x7F, 0xFF.toByte()
+    fun saferPlusMatchesPublishedTestVectors() {
+        val vectors = listOf(
+            "9762e8a1836d32cc4b7b8605c553545f" to "f7fe2d0211bab715efe4c33ac740574d",
+            "9ddc4d55a9f74b1c2df9d11a2762b281" to "ac0512878403a24c87d1b6cb974061c9",
+            "a979ae189a0c36bf973de72297ed1595" to "7b09a3799fa3005472c2673c9c45e82b",
+            "57990d37d3dad961ee7e6a092ba4f2ef" to "6b21b2bdd693d3147ee9e6f41e46eb87",
+            "60c881a805416aeeaa3a1e079d879568" to "787748b987ecf34ab33464eaa78f44ba"
         )
-        assertNull(XiaomiProtocol.frameLength(tooLarge))
+        for ((challenge, expected) in vectors) {
+            assertArrayEquals(
+                "challenge $challenge",
+                hex(expected),
+                SaferPlus.computeChallengeResponse(hex(challenge))
+            )
+        }
     }
 
     @Test
-    fun parseTlvsReadsLengthPrefixedEntries() {
+    fun encodePhoneRequestMatchesProtocolLayout() {
+        val frame = XiaomiProtocol.encode(
+            XiaomiProtocol.encodeSetAncMode(7, AncMode.ANC)
+        )
+
+        // FE DC BA | C4 | 08 | 00 04 (seq + 3 payload) | 07 | 02 04 01 | EF
+        assertArrayEquals(
+            byteArrayOf(
+                0xFE.toByte(), 0xDC.toByte(), 0xBA.toByte(),
+                0xC4.toByte(), 0x08, 0x00, 0x04, 7,
+                0x02, 0x04, 0x01, 0xEF.toByte()
+            ),
+            frame
+        )
+    }
+
+    @Test
+    fun encodeResponseIncludesZeroPadAndExtraLength() {
+        val frame = XiaomiProtocol.encode(
+            XiaomiProtocol.Message(XiaomiProtocol.TYPE_RESPONSE, 0x51, 3, byteArrayOf(0x01))
+        )
+
+        // FE DC BA | 04 | 51 | 00 03 (seq + pad + 1 payload) | 00 | 03 | 01 | EF
+        assertArrayEquals(
+            byteArrayOf(
+                0xFE.toByte(), 0xDC.toByte(), 0xBA.toByte(),
+                0x04, 0x51, 0x00, 0x03, 0x00, 0x03, 0x01, 0xEF.toByte()
+            ),
+            frame
+        )
+    }
+
+    @Test
+    fun decodeRoundTripsRequestAndResponse() {
+        val request = XiaomiProtocol.encode(
+            XiaomiProtocol.encodeStartAuthentication(1, ByteArray(16) { it.toByte() })
+        )
+        val decodedRequest = XiaomiProtocol.decode(request)
+        assertNotNull(decodedRequest)
+        assertEquals(XiaomiProtocol.TYPE_PHONE_REQUEST, decodedRequest!!.type)
+        assertEquals(XiaomiProtocol.OPCODE_AUTH_CHALLENGE, decodedRequest.opcode)
+        assertEquals(1, decodedRequest.sequence)
+        assertEquals(17, decodedRequest.payload.size)
+        assertEquals(0x01.toByte(), decodedRequest.payload[0])
+
+        val response = XiaomiProtocol.encode(
+            XiaomiProtocol.Message(XiaomiProtocol.TYPE_RESPONSE, 0x02, 9, byteArrayOf(1, 2, 3))
+        )
+        val decodedResponse = XiaomiProtocol.decode(response)
+        assertNotNull(decodedResponse)
+        assertEquals(9, decodedResponse!!.sequence)
+        assertArrayEquals(byteArrayOf(1, 2, 3), decodedResponse.payload)
+    }
+
+    @Test
+    fun decodeRejectsMalformedFrames() {
+        val valid = XiaomiProtocol.encode(XiaomiProtocol.encodeGetDeviceInfo(2))
+        assertNull(XiaomiProtocol.decode(ByteArray(0)))
+        assertNull(XiaomiProtocol.decode(valid.copyOf(valid.size - 1)))
+        assertNull(XiaomiProtocol.decode(valid + byteArrayOf(0)))
+        assertNull(XiaomiProtocol.decode(valid.copyOf().also { it[0] = 0 }))
+        assertNull(XiaomiProtocol.decode(valid.copyOf().also { it[it.size - 1] = 0 }))
+    }
+
+    @Test
+    fun decoderReassemblesSplitAndPiggybackedFrames() {
+        val first = XiaomiProtocol.encode(XiaomiProtocol.encodeAuthConfirm(1))
+        val second = XiaomiProtocol.encode(XiaomiProtocol.encodeGetDeviceRunInfo(2))
+        val decoder = XiaomiProtocol.FrameDecoder()
+
+        // Byte at a time.
+        val parsed = mutableListOf<XiaomiProtocol.Message>()
+        for (byte in first + second) {
+            parsed += decoder.push(byteArrayOf(byte))
+        }
+        assertEquals(2, parsed.size)
+        assertEquals(XiaomiProtocol.OPCODE_AUTH_CONFIRM, parsed[0].opcode)
+        assertEquals(XiaomiProtocol.OPCODE_GET_DEVICE_RUN_INFO, parsed[1].opcode)
+        assertEquals(2, parsed[1].sequence)
+    }
+
+    @Test
+    fun decoderKeepsPayloadsContainingHeaderBytesAndResyncsGarbage() {
+        val frame = XiaomiProtocol.encode(
+            XiaomiProtocol.Message(
+                XiaomiProtocol.TYPE_EARBUDS_NOTIFY,
+                0xF4,
+                4,
+                byteArrayOf(0xFE.toByte(), 0xDC.toByte(), 0xBA.toByte(), 0x42, 0xEF.toByte())
+            )
+        )
+        val parsed = XiaomiProtocol.FrameDecoder().push(byteArrayOf(0x00, 0x42) + frame)
+
+        assertEquals(1, parsed.size)
+        assertEquals(4, parsed[0].sequence)
+        assertArrayEquals(
+            byteArrayOf(0xFE.toByte(), 0xDC.toByte(), 0xBA.toByte(), 0x42, 0xEF.toByte()),
+            parsed[0].payload
+        )
+    }
+
+    @Test
+    fun parseTlvsUsesLengthIncludingIndexByte() {
         val body = byteArrayOf(
-            3, 0x07, 80, 75, 90,
-            1, 0x09, 1
+            4, 0x07, 80, 75, 90,
+            2, 0x09, 1
         )
-
         val tlvs = XiaomiProtocol.parseTlvs(body)
 
         assertEquals(2, tlvs.size)
-        assertEquals(0x07, tlvs[0].type)
+        assertEquals(0x07, tlvs[0].index)
         assertArrayEquals(byteArrayOf(80, 75, 90), tlvs[0].value)
-        assertEquals(0x09, tlvs[1].type)
+        assertEquals(0x09, tlvs[1].index)
         assertArrayEquals(byteArrayOf(1), tlvs[1].value)
     }
 
     @Test
-    fun parseTlvsSkipsTruncatedTrailingEntry() {
-        val body = byteArrayOf(
-            1, 0x09, 2,
-            5, 0x07, 1, 2
-        )
-
-        val tlvs = XiaomiProtocol.parseTlvs(body)
-
-        assertEquals(1, tlvs.size)
-        assertEquals(0x09, tlvs[0].type)
-    }
-
-    @Test
-    fun parseTlvsHandlesEmptyAndShortBodies() {
-        assertTrue(XiaomiProtocol.parseTlvs(ByteArray(0)).isEmpty())
-        assertTrue(XiaomiProtocol.parseTlvs(byteArrayOf(3)).isEmpty())
-    }
-
-    @Test
-    fun parseBatteryByteHandlesLevelsChargingAndUnknown() {
+    fun parseBatteryByteAndValue() {
         val normal = XiaomiProtocol.parseBatteryByte(0x50)
         assertEquals(80, normal.level)
         assertFalse(normal.charging)
@@ -122,32 +162,18 @@ class XiaomiProtocolTest {
         val charging = XiaomiProtocol.parseBatteryByte(0xD2)
         assertEquals(82, charging.level)
         assertTrue(charging.charging)
-        assertTrue(charging.known)
 
         val unknown = XiaomiProtocol.parseBatteryByte(0xFF)
-        assertEquals(0, unknown.level)
-        assertFalse(unknown.charging)
         assertFalse(unknown.known)
+        assertEquals(0, unknown.level)
 
-        assertEquals(100, XiaomiProtocol.parseBatteryByte(0x7F).level)
-    }
-
-    @Test
-    fun parseBatteryValueReadsLeftRightAndCase() {
         val battery = XiaomiProtocol.parseBatteryValue(
             byteArrayOf(80, 75, (0x80 or 90).toByte())
         )
-
         assertEquals(80, battery!!.left)
         assertEquals(75, battery.right)
         assertEquals(90, battery.case)
-        assertFalse(battery.leftCharging)
-        assertFalse(battery.rightCharging)
         assertTrue(battery.caseCharging)
-    }
-
-    @Test
-    fun parseBatteryValueRejectsShortValues() {
         assertNull(XiaomiProtocol.parseBatteryValue(ByteArray(2)))
     }
 
@@ -158,105 +184,94 @@ class XiaomiProtocolTest {
             right = 70,
             case = 60,
             leftCharging = true,
-            rightCharging = false,
             caseCharging = true
         )
-        val parsed = BatteryInfo(left = 0, right = 65, case = 0)
-
-        val merged = XiaomiProtocol.mergeBattery(previous, parsed)
+        val merged = XiaomiProtocol.mergeBattery(previous, BatteryInfo(left = 0, right = 65, case = 0))
 
         assertEquals(80, merged.left)
         assertEquals(65, merged.right)
         assertEquals(60, merged.case)
         assertTrue(merged.leftCharging)
-        assertFalse(merged.rightCharging)
         assertTrue(merged.caseCharging)
     }
 
     @Test
-    fun parseRunInfoExtractsBatteryAndNoiseState() {
+    fun parseDeviceInfoReadsFirmwareVidPidAndBattery() {
         val data = byteArrayOf(
-            3, 0x07, 80, 75, (0x80 or 90).toByte(),
-            1, 0x09, 0x01
+            5, 0x01, 0x30, 0x06, 0x00, 0x00,
+            5, 0x03, 0x12, 0x34, 0x56, 0x78,
+            4, 0x07, 80, 75, (0x80 or 90).toByte()
         )
+        val result = XiaomiProtocol.parseDeviceInfo(data)
 
-        val info = XiaomiProtocol.parseRunInfo(data)
-
-        assertNotNull(info.battery)
-        assertEquals(80, info.battery!!.left)
-        assertEquals(75, info.battery.right)
-        assertEquals(90, info.battery.case)
-        assertTrue(info.battery.caseCharging)
-        assertEquals(AncMode.ANC, info.ancMode)
+        assertEquals("3.0.0.6", result.info.firmware)
+        assertEquals("1234", result.info.vendorId)
+        assertEquals("5678", result.info.productId)
+        assertEquals(80, result.battery!!.left)
+        assertEquals(75, result.battery.right)
+        assertEquals(90, result.battery.case)
+        assertTrue(result.battery.caseCharging)
     }
 
     @Test
-    fun parseRunInfoMapsAllNoiseStatesAndIgnoresUnknown() {
-        assertEquals(AncMode.OFF, XiaomiProtocol.parseRunInfo(byteArrayOf(1, 0x09, 0)).ancMode)
-        assertEquals(AncMode.ANC, XiaomiProtocol.parseRunInfo(byteArrayOf(1, 0x09, 1)).ancMode)
+    fun parseRunInfoReadsNoiseModeAndWearing() {
+        assertEquals(AncMode.OFF, XiaomiProtocol.parseRunInfo(byteArrayOf(2, 0x09, 0)).ancMode)
+        assertEquals(AncMode.ANC, XiaomiProtocol.parseRunInfo(byteArrayOf(2, 0x09, 1)).ancMode)
         assertEquals(
             AncMode.TRANSPARENCY,
-            XiaomiProtocol.parseRunInfo(byteArrayOf(1, 0x09, 2)).ancMode
+            XiaomiProtocol.parseRunInfo(byteArrayOf(2, 0x09, 2)).ancMode
         )
-        assertNull(XiaomiProtocol.parseRunInfo(byteArrayOf(1, 0x09, 9)).ancMode)
-        assertNull(XiaomiProtocol.parseRunInfo(byteArrayOf(0, 0x09)).ancMode)
+        assertNull(XiaomiProtocol.parseRunInfo(byteArrayOf(2, 0x09, 9)).ancMode)
+        assertEquals(true, XiaomiProtocol.parseRunInfo(byteArrayOf(2, 0x0A, 0)).wearing)
+        assertEquals(false, XiaomiProtocol.parseRunInfo(byteArrayOf(2, 0x0A, 1)).wearing)
     }
 
     @Test
-    fun parseTargetInfoReadsDeviceTlvs() {
-        val name = "REDMI Buds 8 Lite".toByteArray()
-        val data = buildList<Byte> {
-            add(2)
-            add(0x01)
-            addAll(byteArrayOf(0x12, 0x34).toList())
-            add(2)
-            add(0x02)
-            addAll(byteArrayOf(0x56, 0x78).toList())
-            add(name.size.toByte())
-            add(0x03)
-            addAll(name.toList())
-        }.toByteArray()
+    fun parseDeviceUpdateReadsBatteryAndAnc() {
+        val data = byteArrayOf(
+            4, 0x00, 80, 75, 90,
+            2, 0x04, 2
+        )
+        val update = XiaomiProtocol.parseDeviceUpdate(data)
 
-        val info = XiaomiProtocol.parseTargetInfo(data)
-
-        assertEquals("1234", info.vendorId)
-        assertEquals("5678", info.productId)
-        assertEquals("REDMI Buds 8 Lite", info.name)
+        assertEquals(80, update.battery!!.left)
+        assertEquals(90, update.battery.case)
+        assertEquals(AncMode.TRANSPARENCY, update.ancMode)
     }
 
     @Test
-    fun payloadBuildersMatchProtocolLayout() {
-        assertArrayEquals(byteArrayOf(0x07), XiaomiProtocol.requestPayload(7))
-        assertArrayEquals(
-            byteArrayOf(0x02, 0x04, 0x01),
-            XiaomiProtocol.setAncPayload(2, AncMode.ANC)
-        )
-        assertArrayEquals(
-            byteArrayOf(0x03, 0x04, 0x02),
-            XiaomiProtocol.setAncPayload(3, AncMode.TRANSPARENCY)
-        )
-        assertArrayEquals(
-            byteArrayOf(0x04, 0x04, 0x00),
-            XiaomiProtocol.setAncPayload(4, AncMode.OFF)
-        )
+    fun parseNotifyConfigReadsModeAtOffsetPlusThree() {
+        val notify = XiaomiProtocol.parseNotifyConfig(byteArrayOf(0x04, 0x00, 0x0B, 0x02, 0x03))
+        assertEquals(AncMode.TRANSPARENCY, notify.ancMode)
+        assertEquals(3, notify.strength)
 
-        val challenge = ByteArray(16) { it.toByte() }
-        val auth = XiaomiProtocol.authPayload(9, challenge)
-        assertEquals(17, auth.size)
-        assertEquals(9.toByte(), auth[0])
-        assertArrayEquals(challenge, auth.copyOfRange(1, 17))
+        // Must not crash on malformed/truncated notify payloads.
+        XiaomiProtocol.parseNotifyConfig(byteArrayOf(0x01, 0x00))
+        XiaomiProtocol.parseNotifyConfig(ByteArray(0))
+        assertNull(XiaomiProtocol.parseNotifyConfig(byteArrayOf(0x01, 0x00)).ancMode)
     }
 
     @Test
-    fun responseHelpersReadStatusAndData() {
-        assertNull(XiaomiProtocol.responseStatus(ByteArray(0)))
-        assertEquals(0, XiaomiProtocol.responseStatus(byteArrayOf(0, 5, 1, 2)))
-        assertEquals(3, XiaomiProtocol.responseStatus(byteArrayOf(3, 5)))
-
+    fun commandPayloadsMatchDocumentedProtocol() {
         assertArrayEquals(
-            byteArrayOf(1, 2),
-            XiaomiProtocol.responseData(byteArrayOf(0, 5, 1, 2))
+            byteArrayOf(2, 0x04, 0x01),
+            XiaomiProtocol.encodeSetAncMode(9, AncMode.ANC).payload
         )
-        assertArrayEquals(ByteArray(0), XiaomiProtocol.responseData(byteArrayOf(0, 5)))
+        assertArrayEquals(
+            byteArrayOf(2, 0x04, 0x02),
+            XiaomiProtocol.encodeSetAncMode(9, AncMode.TRANSPARENCY).payload
+        )
+        assertArrayEquals(
+            byteArrayOf(2, 0x04, 0x00),
+            XiaomiProtocol.encodeSetAncMode(9, AncMode.OFF).payload
+        )
+        assertArrayEquals(
+            byteArrayOf(0x01, 0x00),
+            XiaomiProtocol.encodeAuthConfirm(4).payload
+        )
+        assertArrayEquals(
+            byteArrayOf(0x01),
+            XiaomiProtocol.encodeAuthConfirmResponse(4).payload
+        )
     }
 }
