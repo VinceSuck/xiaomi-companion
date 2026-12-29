@@ -6,8 +6,8 @@
     android:shape="rectangle">
     <gradient
         android:angle="270"
-        android:startColor="#8A272624"
-        android:centerColor="#78201F1E"
-        android:endColor="#6B181716"/>
+        android:startColor="#7A3A3835"
+        android:centerColor="#6B2C2A28"
+        android:endColor="#5E22201E"/>
     <corners android:radius="24dp"/>
 </shape>

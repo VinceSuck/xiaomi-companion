@@ -118,9 +118,9 @@ class BudsWidgetProvider : AppWidgetProvider() {
 
         // One UI Home blurs the wallpaper behind the view with
         // @android:id/background and tints it with this semi-transparent color.
-        // Keep the tint a warm-neutral charcoal so it adopts the wallpaper's
-        // hue instead of adding a blue cast on light wallpapers.
-        private val ONE_UI_GLASS_TINT = Color.argb(112, 26, 25, 24)
+        // Keep the tint a light warm-neutral charcoal so it adopts the
+        // wallpaper's hue and stays airy on both light and dark wallpapers.
+        private val ONE_UI_GLASS_TINT = Color.argb(84, 52, 50, 47)
 
         /** Updates one widget instance. */
         fun updateWidget(context: Context, appWidgetId: Int) {

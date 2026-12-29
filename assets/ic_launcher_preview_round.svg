@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 108 108">
+  <defs><clipPath id="circle"><circle cx="54" cy="54" r="50"/></clipPath></defs>
+  <g clip-path="url(#circle)">
+    <image xlink:href="ic_launcher_background.svg" x="0" y="0" width="108" height="108"/>
+    <image xlink:href="ic_launcher_foreground.svg" x="0" y="0" width="108" height="108"/>
+  </g>
+</svg>

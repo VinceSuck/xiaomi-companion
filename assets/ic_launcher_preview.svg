@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 108 108">
+  <defs>
+    <clipPath id="squircle">
+      <path d="M54,4 C89,4 104,19 104,54 C104,89 89,104 54,104 C19,104 4,89 4,54 C4,19 19,4 54,4 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <image xlink:href="ic_launcher_background.svg" x="0" y="0" width="108" height="108"/>
+    <image xlink:href="ic_launcher_foreground.svg" x="0" y="0" width="108" height="108"/>
+  </g>
+</svg>

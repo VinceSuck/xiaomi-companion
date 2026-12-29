@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9CC8FF"/>
+      <stop offset="0.48" stop-color="#648DE8"/>
+      <stop offset="1" stop-color="#2E4C9E"/>
+    </linearGradient>
+    <radialGradient id="glowTop" cx="22" cy="14" r="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="0.42" stop-color="#D6E7FF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBottom" cx="88" cy="96" r="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8BF0FF" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#8BF0FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="softShade" x1="0" y1="0" x2="0" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.10"/>
+      <stop offset="0.65" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#12265F" stop-opacity="0.22"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#bg)"/>
+  <rect width="108" height="108" fill="url(#glowTop)"/>
+  <rect width="108" height="108" fill="url(#glowBottom)"/>
+  <rect width="108" height="108" fill="url(#softShade)"/>
+</svg>

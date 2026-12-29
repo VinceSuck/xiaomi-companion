@@ -26,8 +26,8 @@ opening the official Xiaomi Earbuds app.
   resized taller.
 - **Frosted-glass background** – on Samsung One UI Home (One UI 7+) the
   widget hooks into the launcher's native wallpaper blur, so the wallpaper
-  behind the card is really blurred and tinted with a neutral charcoal glass
-  color that adapts to light and dark wallpapers. Launchers without a
+  behind the card is really blurred and tinted with a light warm-neutral
+  charcoal glass color that adapts to light and dark wallpapers. Launchers without a
   third-party widget backdrop-blur API fall back to a layered translucent
   glass gradient with the same sheen and border; no fake blurred bitmap is
   used.
@@ -228,7 +228,7 @@ keystores and passwords out of version control — `.gitignore` already ignores
 
 | Aspect | Implementation |
 |--------|----------------|
-| Real blur | Android `RemoteViews` has no backdrop-blur API. One UI Home exposes an undocumented integration for third-party widgets: the root view uses `@android:id/background` with a semi-transparent color, and the provider declares Samsung's `widgetStyle="colorful"` and a real `widgetSize`. The launcher then blurs the wallpaper crop behind the widget and uses the view's alpha as the tint. |
+| Real blur | Android `RemoteViews` has no backdrop-blur API. One UI Home exposes an undocumented integration for third-party widgets: the root view uses `@android:id/background` with a semi-transparent color, and the provider declares Samsung's `widgetStyle="colorful"` and a real `widgetSize`. The launcher then blurs the wallpaper crop behind the widget and uses the view's alpha (`84`, warm-neutral charcoal) as the tint. |
 | Fallback | On launchers without that support (including stock Android and Xiaomi HyperOS) the same root view draws a layered translucent neutral-charcoal gradient, with a top glass sheen, subtle 1dp hairline border and 24dp rounded corners. |
 | Why not Miuix/Compose | Miuix's blur/glass components are Compose-based (and use platform blur APIs on API 33+). `RemoteViews` cannot host Compose UI, so the visual language is reproduced with RemoteViews-safe `LinearLayout`/`ImageView`/`TextView` and XML shape/layer-list/vector drawables instead. |
 | Sizing | Default 4×2 (`minWidth=250dp`, `minHeight=130dp`, target cells 4×2), resizeable horizontally and vertically. The content is compact at 4×2 and keeps the header/controls pinned to opposite edges with a flexible spacer as height grows. |
