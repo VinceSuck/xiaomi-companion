@@ -248,12 +248,6 @@ research and `XiaomiProtocol.kt` for the tested implementation.
 | Widget shows “Not connected” | Tap the widget battery/status text to connect, or open the app and connect first |
 | `Authentication handshake failed` | Make sure the buds are not connected to the official Xiaomi app/another phone; retry |
 
-## Continuous Integration
-
-`.github/workflows/android.yml` runs unit tests, lint and a debug APK build on
-GitHub Actions for every push and pull request, and uploads the APK as a build
-artifact.
-
 ## License / Disclaimer
 
 This project is for educational and interoperability purposes. Protocol
