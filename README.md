@@ -8,11 +8,17 @@
   <a href="#tech-stack"><img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"></a>
   <a href="#widget-appearance-blur-and-sizing"><img src="https://img.shields.io/badge/Blur-One%20UI%20Home-000000?style=for-the-badge&logo=samsung&logoColor=white" alt="One UI Home blur"></a>
   <a href="https://github.com/VinceSuck/redmi-buds-widget"><img src="https://img.shields.io/badge/Version-1.1.0-8AB4F8?style=for-the-badge" alt="Version 1.1.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL%203.0-A42E2B?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0"></a>
+  <a href="#ai-assisted-development"><img src="https://img.shields.io/badge/AI--coded-DeepSeek%20V4.1%20Flash-7C3AED?style=for-the-badge&logo=opencode&logoColor=white" alt="AI-coded with DeepSeek V4.1 Flash"></a>
 </p>
 
 <p align="center">
   <strong>Battery, ANC and Transparency control for REDMI Buds 8 Lite — right on your home screen.</strong><br>
   A native Android app + frosted-glass 4×2 widget that talks directly to the earbuds over Classic Bluetooth RFCOMM (SPP), no Xiaomi Earbuds app required.
+</p>
+
+<p align="center">
+  <em>Vibe-coded with AI — designed, implemented, tested and polished with <strong>DeepSeek V4.1 Flash</strong> in OpenCode.</em>
 </p>
 
 <p align="center">
@@ -29,6 +35,7 @@
 - [Screenshots & Icon](#screenshots--icon)
 - [Architecture](#architecture)
 - [Tech Stack](#tech-stack)
+- [Contributors](#contributors)
 - [Requirements](#requirements)
 - [Quick Start](#quick-start)
 - [Building from Source](#building-from-source)
@@ -38,6 +45,7 @@
 - [Bluetooth Protocol Notes](#bluetooth-protocol-notes)
 - [Permissions](#permissions)
 - [Troubleshooting](#troubleshooting)
+- [AI-Assisted Development](#ai-assisted-development)
 - [License & Disclaimer](#license--disclaimer)
 
 ---
@@ -126,6 +134,27 @@ flowchart LR
 | Min SDK | 26 (Android 8.0) |
 | Bluetooth transport | Classic Bluetooth RFCOMM (SPP), UUID `0000fd2d-0000-1000-8000-00805f9b34fb` |
 | App version | 1.1.0 (`versionCode 2`) |
+
+---
+
+## Contributors
+
+<table>
+  <tr>
+    <td align="center" width="220">
+      <a href="https://github.com/VinceSuck">
+        <img src="https://github.com/VinceSuck.png" width="100" alt="VinceSuck"><br>
+        <strong>VinceSuck</strong>
+      </a><br>
+      <sub>Creator · Maintainer · Hardware testing</sub>
+    </td>
+    <td align="center" width="220">
+      <strong>DeepSeek V4.1 Flash</strong><br>
+      <sub>AI pair programmer · OpenCode</sub><br>
+      <sub>Design · implementation · tests · docs</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -257,38 +286,6 @@ Create a signing keystore and configure signing in `app/build.gradle.kts` (or bu
 
 ---
 
-## Project Structure
-
-```text
-.
-├── app/
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   ├── kotlin/com/redmi/buds/widget/
-│       │   │   ├── MainActivity.kt
-│       │   │   ├── WidgetConfigurationActivity.kt
-│       │   │   ├── bluetooth/BudsBluetoothManager.kt
-│       │   │   ├── device/AncMode.kt
-│       │   │   ├── device/BatteryInfo.kt
-│       │   │   ├── preferences/WidgetPreferences.kt
-│       │   │   ├── protocol/XiaomiProtocol.kt
-│       │   │   ├── service/BudsConnectionService.kt
-│       │   │   ├── ui/...
-│       │   │   └── widget/BudsWidgetProvider.kt
-│       │   └── res/...
-│       └── test/kotlin/...            # JUnit protocol/device tests
-├── assets/                            # Editable SVG icon sources + 512px previews
-├── docs/images/                       # README banner and screenshots
-├── FeasibilityReport.md               # Phase 1 protocol research
-├── gradle/wrapper/                    # Gradle wrapper (committed)
-├── build.gradle.kts
-├── settings.gradle.kts
-└── README.md
-```
-
----
-
 ## Usage
 
 1. Pair the REDMI Buds 8 Lite in the phone's system Bluetooth settings.
@@ -396,12 +393,29 @@ Protocol references: Gadgetbridge's `redmibuds` implementation (AGPL-3.0, protoc
 
 ---
 
+## AI-Assisted Development
+
+This project is proudly **vibe-coded with AI**. The Android app, frosted-glass widget, adaptive icon, tests and documentation were built collaboratively between [VinceSuck](https://github.com/VinceSuck) and **DeepSeek V4.1 Flash** running inside [OpenCode](https://opencode.ai).
+
+AI assisted with:
+
+- reverse-engineering and implementing the REDMI Buds RFCOMM/SAFER+ protocol
+- Kotlin, Jetpack Compose and RemoteViews implementation
+- One UI Home blur integration and widget design
+- adaptive launcher icon design and all visual/README assets
+- unit tests, lint fixes, build verification and on-device testing
+- writing and polishing this documentation
+
+---
+
 ## License & Disclaimer
 
-This project is for educational and interoperability purposes. Protocol research is based on community work such as Gadgetbridge (AGPL-3.0), XiaomayEarbudsWin (MIT), BudsLink and PairFree. This project is not affiliated with Xiaomi, Redmi or Samsung.
+This project is licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE) for the full text.
+
+This project is for educational and interoperability purposes. Protocol research is based on community work such as Gadgetbridge (AGPL-3.0), XiaomayEarbudsWin (MIT), BudsLink and PairFree, whose own licenses are respected. This project is not affiliated with Xiaomi, Redmi or Samsung.
 
 ---
 
 <p align="center">
-  <sub>Built with Kotlin, Jetpack Compose and an unhealthy amount of Bluetooth logs.</sub>
+  <sub>Vibe-coded with Kotlin, Jetpack Compose, DeepSeek V4.1 Flash and an unhealthy amount of Bluetooth logs.</sub>
 </p>
