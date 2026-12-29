@@ -187,6 +187,22 @@ The Xiaomi control socket can only be held by one app at a time. While the backg
 - Package metadata and F-Droid submission notes: [`docs/FDROID.md`](docs/FDROID.md)
 - Changelog: [`CHANGELOG.md`](CHANGELOG.md)
 
+<p align="center">
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.redmi.buds.widget%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FVinceSuck%2Fxiaomi-companion%22%2C%22author%22%3A%22VinceSuck%22%2C%22name%22%3A%22Xiaomi%20Companion%22%7D">
+    <img src="docs/images/obtainium-badge.png" alt="Add Xiaomi Companion to Obtainium" height="80">
+  </a>
+</p>
+
+### Installing with Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs and updates apps directly from GitHub Releases. Tap the button above on an Android phone with Obtainium installed, or add the repository manually:
+
+```text
+https://github.com/VinceSuck/xiaomi-companion
+```
+
+Obtainium will track new `v*` GitHub Releases and offer updates automatically.
+
 ### Installing on Android
 
 Download the latest `xiaomi-companion.apk` from the [GitHub Releases page](https://github.com/VinceSuck/xiaomi-companion/releases/latest).
@@ -194,8 +210,7 @@ Download the latest `xiaomi-companion.apk` from the [GitHub Releases page](https
 Each release includes:
 
 - `xiaomi-companion.apk` — signed APK for sideloading
-- `xiaomi-companion.aab` — Android App Bundle for Play Store distribution
-- `xiaomi-companion.apk.sha256` and `xiaomi-companion.aab.sha256` — checksums
+- `xiaomi-companion.apk.sha256` — SHA-256 checksum
 
 Verify the APK checksum before installing:
 
@@ -333,15 +348,15 @@ keyPassword=...
 `app/build.gradle.kts` also accepts `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` environment variables for CI. Then run:
 
 ```bash
-./gradlew clean testDebugUnitTest lintRelease assembleRelease bundleRelease
+./gradlew clean testDebugUnitTest lintRelease assembleRelease
 ```
 
-Artifacts are written to `app/build/outputs/apk/release/` and `app/build/outputs/bundle/release/`. Keep keystores and passwords out of version control — `.gitignore` ignores `*.jks`, `*.keystore`, `signing/` and `release-signing/`.
+The signed APK is written to `app/build/outputs/apk/release/`. Keep keystores and passwords out of version control — `.gitignore` ignores `*.jks`, `*.keystore`, `signing/` and `release-signing/`.
 
 **Continuous integration and releases**
 
 - `.github/workflows/ci.yml` runs unit tests, lint and a debug build on every push and pull request.
-- Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds a signed APK and AAB and publishes them to GitHub Releases with SHA-256 checksums. Configure repository secrets `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` first.
+- Pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds a signed APK and publishes it to GitHub Releases with a SHA-256 checksum for Obtainium and manual installs. Configure repository secrets `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` first.
 - Add `docs/releases/<tag>.md` before tagging for custom release notes; otherwise GitHub generates notes automatically.
 - F-Droid metadata lives in `fastlane/metadata/android/en-US/`, with submission steps in [`docs/FDROID.md`](docs/FDROID.md).
 
