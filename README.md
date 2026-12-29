@@ -236,13 +236,13 @@ keystores and passwords out of version control — `.gitignore` already ignores
 
 ## Launcher Icon
 
-The launcher icon is the **Ocean Glass** design: deep navy/blue with flowing cyan
-and teal glass shapes behind a soft-shaded white charging case and front LED. Layers
-live in `assets/` and are rendered to density-specific PNGs:
+The launcher icon is the **Ocean Glass** design on a black background: subtle
+monochrome charcoal glass shapes and a soft halo behind a soft-shaded white charging
+case and front LED. Layers live in `assets/` and are rendered to density-specific PNGs:
 
 - `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` provide the adaptive
   icon (108dp canvas, case centered in the 66dp safe area).
-- `drawable-*/ic_launcher_background.png` is the full-bleed flowing gradient.
+- `drawable-*/ic_launcher_background.png` is the full-bleed black flowing background.
 - `drawable-*/ic_launcher_foreground.png` is the white case on a transparent canvas.
 - `drawable/ic_launcher_monochrome.xml` is the Android 13+ themed-icon silhouette.
 - `mipmap-*/ic_launcher*.png` are legacy square/round fallbacks for older launchers.
