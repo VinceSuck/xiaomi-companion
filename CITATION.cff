@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use or reference Xiaomi Companion in your work, please cite it as below."
+title: "Xiaomi Companion"
+abstract: "An open-source version of the Xiaomi Earbuds app for battery monitoring, ANC and transparency control, with a frosted-glass Android home-screen widget."
+type: software
+authors:
+  - name: "VinceSuck"
+  - name: "DeepSeek V4.1 Flash (AI coding assistant)"
+version: "1.0.0"
+date-released: "2026-12-29"
+repository-code: "https://github.com/VinceSuck/xiaomi-companion"
+url: "https://github.com/VinceSuck/xiaomi-companion"
+license: "GPL-3.0-only"
+keywords:
+  - android
+  - kotlin
+  - jetpack-compose
+  - xiaomi
+  - redmi-buds
+  - bluetooth
+  - rfcomm
+  - anc
+  - android-widget
