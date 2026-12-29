@@ -205,12 +205,6 @@ Each release includes:
 - `xiaomi-companion.aab` — Android App Bundle for Play Store distribution
 - `xiaomi-companion.apk.sha256` and `xiaomi-companion.aab.sha256` — checksums
 
-The APK is also published as an OCI package under [GitHub Packages](https://github.com/VinceSuck/xiaomi-companion/pkgs/container/xiaomi-companion) (pullable with [ORAS](https://oras.land)):
-
-```bash
-oras pull ghcr.io/vincesuck/xiaomi-companion:1.0.0
-```
-
 Verify the APK checksum before installing:
 
 ```bash
@@ -445,7 +439,7 @@ Protocol references: Gadgetbridge's `redmibuds` implementation (AGPL-3.0, protoc
 ## Release Engineering & F-Droid
 
 - **CI:** `.github/workflows/ci.yml` runs unit tests, lint and a debug build on every push and pull request.
-- **Tagged releases:** pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds a signed APK and AAB, publishes them to GitHub Releases with SHA-256 checksums, and pushes the APK to GitHub Packages as an OCI artifact. Configure repository secrets `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` first. Existing releases can be republished with the manually triggered `publish-package.yml` workflow.
+- **Tagged releases:** pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds a signed APK and AAB and publishes them to GitHub Releases with SHA-256 checksums. Configure repository secrets `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` first.
 - **Release notes:** add `docs/releases/<tag>.md` before tagging to give a release custom notes; otherwise GitHub generates notes automatically.
 - **F-Droid:** fastlane store metadata lives in `fastlane/metadata/android/en-US/`, and [`docs/FDROID.md`](docs/FDROID.md) contains submission steps and a ready-to-adapt `fdroiddata` metadata template.
 
