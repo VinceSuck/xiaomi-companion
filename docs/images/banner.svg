@@ -45,20 +45,23 @@
   </g>
 
   <!-- text block -->
-  <text x="446" y="154" font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="22" font-weight="700" letter-spacing="4" fill="#7C9BFF">NATIVE ANDROID · JETPACK COMPOSE</text>
-  <text x="444" y="236" font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="68" font-weight="700" fill="#FFFFFF">REDMI Buds 8 Lite</text>
-  <text x="446" y="300" font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="44" font-weight="600" fill="#D7DBE8">Widget</text>
-  <text x="446" y="354" font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="23" font-weight="400" fill="#A8ADBB">Battery, ANC &amp; transparency control — right on your home screen.</text>
+  <text x="446" y="142" font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="21" font-weight="700" letter-spacing="4" fill="#7C9BFF">OPEN SOURCE · KOTLIN · JETPACK COMPOSE</text>
+  <text x="444" y="224" font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="70" font-weight="700" fill="#FFFFFF">Xiaomi Companion</text>
+  <text x="446" y="286" font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="27" font-weight="500" fill="#D7DBE8">An open-source version of the Xiaomi Earbuds app.</text>
+  <text x="446" y="334" font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="21" font-weight="400" fill="#A8ADBB">Battery, ANC &amp; transparency control with a frosted-glass home-screen widget.</text>
 
   <!-- chips -->
   <g font-family="Adwaita Sans, DejaVu Sans, sans-serif" font-size="18" font-weight="600">
-    <rect x="446" y="388" width="126" height="40" rx="20" fill="url(#card)" stroke="url(#border)"/>
-    <text x="509" y="414" text-anchor="middle" fill="#E9ECF5">One UI Blur</text>
+    <rect x="446" y="378" width="124" height="40" rx="20" fill="url(#card)" stroke="url(#border)"/>
+    <text x="508" y="404" text-anchor="middle" fill="#E9ECF5">GPL-3.0</text>
 
-    <rect x="586" y="388" width="144" height="40" rx="20" fill="url(#card)" stroke="url(#border)"/>
-    <text x="658" y="414" text-anchor="middle" fill="#E9ECF5">Classic RFCOMM</text>
+    <rect x="584" y="378" width="164" height="40" rx="20" fill="url(#card)" stroke="url(#border)"/>
+    <text x="666" y="404" text-anchor="middle" fill="#E9ECF5">Frosted Widget</text>
 
-    <rect x="744" y="388" width="170" height="40" rx="20" fill="url(#card)" stroke="url(#border)"/>
-    <text x="829" y="414" text-anchor="middle" fill="#E9ECF5">API 26+ · Kotlin</text>
+    <rect x="762" y="378" width="164" height="40" rx="20" fill="url(#card)" stroke="url(#border)"/>
+    <text x="844" y="404" text-anchor="middle" fill="#E9ECF5">Classic RFCOMM</text>
+
+    <rect x="940" y="378" width="116" height="40" rx="20" fill="url(#card)" stroke="url(#border)"/>
+    <text x="998" y="404" text-anchor="middle" fill="#E9ECF5">AI-coded</text>
   </g>
 </svg>

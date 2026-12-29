@@ -1,5 +1,7 @@
+<h1 align="center">Xiaomi Companion</h1>
+
 <p align="center">
-  <img src="docs/images/banner.png" alt="REDMI Buds 8 Lite Widget — native Android app and home-screen widget" width="100%">
+  <img src="docs/images/banner.png" alt="Xiaomi Companion — open-source Xiaomi Earbuds companion app and widget" width="100%">
 </p>
 
 <p align="center">
@@ -7,14 +9,14 @@
   <a href="#tech-stack"><img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin"></a>
   <a href="#tech-stack"><img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"></a>
   <a href="#widget-appearance-blur-and-sizing"><img src="https://img.shields.io/badge/Blur-One%20UI%20Home-000000?style=for-the-badge&logo=samsung&logoColor=white" alt="One UI Home blur"></a>
-  <a href="https://github.com/VinceSuck/redmi-buds-widget"><img src="https://img.shields.io/badge/Version-1.1.0-8AB4F8?style=for-the-badge" alt="Version 1.1.0"></a>
+  <a href="https://github.com/VinceSuck/xiaomi-companion"><img src="https://img.shields.io/badge/Version-1.1.0-8AB4F8?style=for-the-badge" alt="Version 1.1.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL%203.0-A42E2B?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0"></a>
   <a href="#ai-assisted-development"><img src="https://img.shields.io/badge/AI--coded-DeepSeek%20V4.1%20Flash-7C3AED?style=for-the-badge&logo=opencode&logoColor=white" alt="AI-coded with DeepSeek V4.1 Flash"></a>
 </p>
 
 <p align="center">
-  <strong>Battery, ANC and Transparency control for REDMI Buds 8 Lite — right on your home screen.</strong><br>
-  A native Android app + frosted-glass 4×2 widget that talks directly to the earbuds over Classic Bluetooth RFCOMM (SPP), no Xiaomi Earbuds app required.
+  <strong>An open-source version of the Xiaomi Earbuds app — battery, ANC and Transparency control right on your home screen.</strong><br>
+  A native Android app and frosted-glass home-screen widget that talk directly to Xiaomi / REDMI earbuds over Classic Bluetooth RFCOMM (SPP) — no proprietary Xiaomi Earbuds app required.
 </p>
 
 <p align="center">
@@ -22,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/widget.png" alt="Frosted-glass REDMI Buds widget on a Samsung One UI home screen" width="620">
+  <img src="docs/images/widget.png" alt="Frosted-glass Xiaomi Companion widget on a Samsung One UI home screen" width="620">
   &nbsp;&nbsp;
   <img src="docs/images/icon.png" alt="Minimal black-and-white app icon" width="150">
 </p>
@@ -57,7 +59,7 @@
 | 🔋 **Battery monitoring** | Left earbud, right earbud and charging case levels, including per-component charging flags. |
 | 🎛️ **Noise control** | Switch between **ANC**, **Transparency** and **Off** from the app or directly from the home-screen widget. |
 | ✨ **Real frosted glass** | On Samsung One UI Home (One UI 7+), the widget hooks into the launcher's native wallpaper blur and uses a light warm-neutral glass tint. Unsupported launchers fall back to a layered translucent glass card with sheen and hairline border. |
-| 🧩 **Per-widget device selection** | The 4×2 widget can target a different paired Bluetooth device per instance, remembers the choice, and highlights the active noise mode. |
+| 🧩 **Per-widget device selection** | The home-screen widget can target a different paired Bluetooth device per instance, remembers the choice, and highlights the active noise mode. |
 | 🚀 **Background connection service** | A foreground service keeps the RFCOMM session alive after the app is swiped away, with a persistent notification for connection state. |
 | 👆 **Tap-to-open app** | Tapping the header, battery, earbuds or empty card background opens the app; only the three mode controls send ANC commands. |
 | 📐 **Responsive layout** | Header stays pinned to the top and controls to the bottom as the widget is resized taller (up to 260dp). |
@@ -74,7 +76,7 @@
     <td width="65%" align="center">
       <img src="docs/images/widget.png" alt="Widget on One UI Home" width="100%">
       <br>
-      <sub>Frosted-glass 4×2 widget with native One UI wallpaper blur.</sub>
+      <sub>Frosted-glass home-screen widget with native One UI wallpaper blur.</sub>
     </td>
     <td width="35%" align="center">
       <img src="docs/images/icon.png" alt="Adaptive launcher icon" width="150">
@@ -93,7 +95,7 @@ flowchart LR
     subgraph UI["App & Widget"]
         A["MainActivity<br/>Jetpack Compose"]
         B["WidgetConfigurationActivity"]
-        C["BudsWidgetProvider<br/>RemoteViews · 4×2"]
+        C["BudsWidgetProvider<br/>RemoteViews widget"]
     end
 
     subgraph Core["Core"]
@@ -165,15 +167,15 @@ flowchart LR
 - **Android SDK Build-Tools 35.0.0** (`build-tools;35.0.0`)
 - **Android Studio** (recommended) or Android command-line tools
 - An Android device running **Android 8.0 (API 26) or newer**
-- A paired **REDMI Buds 8 Lite** for real-device testing
+- A paired **Xiaomi / REDMI earbuds** for real-device testing (verified with REDMI Buds 8 Lite)
 
 ---
 
 ## Quick Start
 
 ```bash
-git clone https://github.com/VinceSuck/redmi-buds-widget.git
-cd redmi-buds-widget
+git clone https://github.com/VinceSuck/xiaomi-companion.git
+cd xiaomi-companion
 
 # Point Gradle at your Android SDK (or create local.properties)
 export ANDROID_HOME="$HOME/Android/Sdk"
@@ -289,11 +291,11 @@ Create a signing keystore and configure signing in `app/build.gradle.kts` (or bu
 ## Usage
 
 1. Pair the REDMI Buds 8 Lite in the phone's system Bluetooth settings.
-2. Open **Redmi Buds Widget** and grant the Bluetooth / nearby-devices permission.
+2. Open **Xiaomi Companion** and grant the Bluetooth / nearby-devices permission.
 3. Select the paired earbuds from the list, then tap **Connect**.
 4. Allow notifications so the persistent service-status notification is shown.
 5. Use the **ANC / Transparency / Off** buttons in the app.
-6. Long-press the home screen, add the **REDMI Buds Widget** (4×2), and choose the device in the configuration screen.
+6. Long-press the home screen, add the **Xiaomi Companion** widget, and choose the device in the configuration screen.
 7. Tap the widget's mode buttons to switch noise control. Tap anywhere else on the widget to open the app.
 8. Swiping the app away leaves the foreground service connected. Stop it from the notification's **Disconnect** action or the app's **Background service** card to release the control socket.
 
@@ -313,7 +315,7 @@ Create a signing keystore and configure signing in `app/build.gradle.kts` (or bu
 | **Real blur** | Android `RemoteViews` has no backdrop-blur API. One UI Home exposes an undocumented integration for third-party widgets: the root view uses `@android:id/background` with a semi-transparent color, and the provider declares Samsung's `widgetStyle="colorful"` and a real `widgetSize`. The launcher blurs the wallpaper crop behind the widget and uses the view's alpha (`84`, warm-neutral charcoal) as the tint. |
 | **Fallback** | On launchers without that support (including stock Android and Xiaomi HyperOS) the same root view draws a layered translucent neutral-charcoal gradient, with a top glass sheen, subtle 1dp hairline border and 24dp rounded corners. |
 | **Why not Miuix/Compose** | Miuix's blur/glass components are Compose-based (and use platform blur APIs on API 33+). `RemoteViews` cannot host Compose UI, so the visual language is reproduced with RemoteViews-safe `LinearLayout` / `ImageView` / `TextView` and XML shape, layer-list and vector drawables instead. |
-| **Sizing** | Default 4×2 (`minWidth=250dp`, `minHeight=130dp`, target cells 4×2), resizable horizontally and vertically. The content is compact at 4×2 and keeps the header and controls pinned to opposite edges with a flexible spacer as height grows. |
+| **Sizing** | Resizable home-screen widget (`minWidth=250dp`, `minHeight=130dp`) that works across grid sizes. The header and controls stay pinned to opposite edges with a flexible spacer as the widget grows. |
 | **State & interaction** | Three 52dp circular mode buttons with 11sp labels; the active mode gets a brighter blue ring/fill and full-white label. Tapping a button or its label sends the ANC command; tapping the header, battery, earbuds or background opens the app. |
 
 ---
@@ -335,7 +337,7 @@ The launcher icon is a minimalist black-and-white design: a full-black backgroun
 
 ## Bluetooth Protocol Notes
 
-The app talks to the REDMI Buds 8 Lite over **Classic Bluetooth RFCOMM (SPP)**, not BLE/GATT. Service UUID: `0000fd2d-0000-1000-8000-00805f9b34fb`.
+The app talks to Xiaomi / REDMI earbuds over **Classic Bluetooth RFCOMM (SPP)**, not BLE/GATT. Service UUID: `0000fd2d-0000-1000-8000-00805f9b34fb`.
 
 Frames use the reverse-engineered Redmi Buds protocol:
 

@@ -164,7 +164,7 @@ private fun MainScreen() {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "REDMI Buds Widget",
+            text = "Xiaomi Companion",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
@@ -357,7 +357,7 @@ private fun MainScreen() {
         }
 
         Text(
-            "Tip: add the 4×2 REDMI Buds widget to your home screen for quick ANC and battery access.",
+            "Tip: add the Xiaomi Companion widget to your home screen for quick ANC and battery access.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
