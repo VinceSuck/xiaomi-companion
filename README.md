@@ -14,18 +14,6 @@
 </p>
 
 <p align="center">
-  <details>
-    <summary><strong>More</strong> · License · Security · Contributing · Code of Conduct · Citation</summary>
-    <br>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL%203.0-A42E2B?style=flat-square&logo=gnu&logoColor=white" alt="GPL-3.0"></a>
-    <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-Policy-2F81F7?style=flat-square&logo=github&logoColor=white" alt="Security Policy"></a>
-    <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Contributing-Guide-238636?style=flat-square&logo=github&logoColor=white" alt="Contributing"></a>
-    <a href="CODE_OF_CONDUCT.md"><img src="https://img.shields.io/badge/Code%20of%20Conduct-2.1-8957E5?style=flat-square&logo=contributorcovenant&logoColor=white" alt="Code of Conduct"></a>
-    <a href="CITATION.cff"><img src="https://img.shields.io/badge/Cite-This%20Repository-6E7681?style=flat-square&logo=academia&logoColor=white" alt="Cite this repository"></a>
-  </details>
-</p>
-
-<p align="center">
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.redmi.buds.widget%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FVinceSuck%2Fxiaomi-companion%22%2C%22author%22%3A%22VinceSuck%22%2C%22name%22%3A%22Xiaomi%20Companion%22%7D">
     <img src="docs/images/obtainium-badge.png" alt="Add Xiaomi Companion to Obtainium" height="80">
   </a>
