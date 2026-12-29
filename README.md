@@ -252,6 +252,13 @@ protocol reference only), [Apechi/XiaomayEarbudsWin](https://github.com/Apechi/X
 from the MIT-licensed XiaomayEarbudsWin implementation and checked against its
 published test vectors in `XiaomiProtocolTest`.
 
+**Hardware verification:** On REDMI Buds 8 Lite the mutual SAFER+ handshake
+and the Off, ANC and Transparency commands were each confirmed by parsing the
+earbuds' subsequent `GET_DEVICE_RUN_INFO` response and `REPORT_STATUS` /
+`NOTIFY_CONFIG` notifications. The app tries the insecure RFCOMM socket first
+because it connected immediately on Samsung/Android while the secure variant
+could time out.
+
 ## Permissions
 
 - **Android 12+**: `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` (requested at

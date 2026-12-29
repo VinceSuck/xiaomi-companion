@@ -359,16 +359,11 @@ object XiaomiProtocol {
     }
 
     /** Parses GET_DEVICE_RUN_INFO (index 0x09 noise mode, 0x0A wearing). */
-    fun parseRunInfo(data: ByteArray, previousBattery: BatteryInfo = BatteryInfo()): RunInfo {
-        var battery: BatteryInfo? = null
+    fun parseRunInfo(data: ByteArray, @Suppress("UNUSED_PARAMETER") previousBattery: BatteryInfo = BatteryInfo()): RunInfo {
         var ancMode: AncMode? = null
         var wearing: Boolean? = null
         for (tlv in parseTlvs(data)) {
             when (tlv.index) {
-                0x07, 0x00 -> {
-                    val parsed = parseBatteryValue(tlv.value)
-                    if (parsed != null) battery = mergeBattery(previousBattery, parsed)
-                }
                 0x09 -> if (tlv.value.isNotEmpty()) {
                     ancMode = AncMode.fromNoiseState(byte(tlv.value[0]))
                 }
@@ -377,7 +372,7 @@ object XiaomiProtocol {
                 }
             }
         }
-        return RunInfo(battery = battery, ancMode = ancMode, wearing = wearing)
+        return RunInfo(battery = null, ancMode = ancMode, wearing = wearing)
     }
 
     /** Parses an unsolicited REPORT_STATUS push (battery index 0x00, ANC 0x04). */

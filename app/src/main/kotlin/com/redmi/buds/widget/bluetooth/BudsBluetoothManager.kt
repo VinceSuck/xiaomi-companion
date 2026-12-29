@@ -95,6 +95,9 @@ class BudsBluetoothManager private constructor(
     private var authNextConfirmRetryMs = 0L
     private var answeredPeerChallenge = false
     private var authFailureReason: String? = null
+    private var authFramesSeen = 0
+    private var authBytesSeen = 0
+    private var ancUpdateVersion = 0L
 
     private val _connectionState = MutableStateFlow(ConnectionState.DISCONNECTED)
     val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
@@ -193,7 +196,10 @@ class BudsBluetoothManager private constructor(
             authConfirmFrame = null
             answeredPeerChallenge = false
             authFailureReason = null
+            authFramesSeen = 0
+            authBytesSeen = 0
         }
+        Log.d(TAG, "Opening control channel to ${device.address}")
         startReader(session, input)
         sendBytes(authStartFrame ?: ByteArray(0))
 
@@ -213,8 +219,15 @@ class BudsBluetoothManager private constructor(
                     else -> {
                         val now = nowMs()
                         if (now >= authDeadlineMs) {
-                            failure = "Authentication timed out. Close the Xiaomi Earbuds app " +
-                                "(the control socket allows only one app at a time) and retry."
+                            val detail = when {
+                                authBytesSeen == 0 -> "no reply from earbuds"
+                                authFramesSeen == 0 ->
+                                    "$authBytesSeen byte(s) received, no valid frame"
+                                else -> "$authFramesSeen frame(s) received, handshake incomplete"
+                            }
+                            failure = "Authentication timed out ($detail). Close the Xiaomi " +
+                                "Earbuds app (the control socket allows only one app at a time) " +
+                                "and make sure the buds are awake and nearby, then retry."
                         } else if (authPending && now >= authNextRetryMs) {
                             frameToSend = authStartFrame
                             authNextRetryMs = now + AUTH_CHALLENGE_RETRY_MS
@@ -264,8 +277,11 @@ class BudsBluetoothManager private constructor(
         }
 
         val candidates = mutableListOf<() -> BluetoothSocket>()
-        candidates += { device.createRfcommSocketToServiceRecord(serviceUuid) }
+        // The buds expose a custom SPP-like service without requiring a bonded
+        // authenticated link; on Samsung/Android 14+ the secure variant can
+        // time out while the insecure variant connects immediately.
         candidates += { device.createInsecureRfcommSocketToServiceRecord(serviceUuid) }
+        candidates += { device.createRfcommSocketToServiceRecord(serviceUuid) }
         // Legacy Android fallback for RFCOMM channel 1 when SDP fails.
         candidates += {
             @Suppress("UNCHECKED_CAST")
@@ -274,12 +290,13 @@ class BudsBluetoothManager private constructor(
         }
 
         var lastError: Exception? = null
-        for (create in candidates) {
+        candidates.forEachIndexed { index, create ->
             val candidate = try {
                 create()
             } catch (e: Exception) {
+                Log.w(TAG, "Socket strategy $index unavailable", e)
                 lastError = e
-                continue
+                return@forEachIndexed
             }
             synchronized(stateLock) {
                 if (shutdown || sessionId != session) {
@@ -290,8 +307,10 @@ class BudsBluetoothManager private constructor(
             }
             try {
                 candidate.connect()
+                Log.d(TAG, "Socket strategy $index connected")
                 return candidate
             } catch (e: Exception) {
+                Log.w(TAG, "Socket strategy $index failed: ${e.message}", e)
                 lastError = e
                 closeQuietly(candidate)
                 synchronized(stateLock) {
@@ -312,8 +331,20 @@ class BudsBluetoothManager private constructor(
                     if (count < 0) throw IOException("Connection closed by earbuds")
                     if (count == 0) continue
                     val chunk = buffer.copyOf(count)
+                    synchronized(stateLock) { authBytesSeen += count }
                     for (message in decoder.push(chunk)) {
                         if (!isCurrentSession(session)) return@Thread
+                        synchronized(stateLock) { authFramesSeen++ }
+                        Log.d(
+                            TAG,
+                            "RX type=%02X opcode=%02X seq=%02X len=%d payload=%s".format(
+                                message.type,
+                                message.opcode,
+                                message.sequence,
+                                message.payload.size,
+                                message.payload.hex()
+                            )
+                        )
                         processMessage(session, message)
                     }
                 }
@@ -354,7 +385,10 @@ class BudsBluetoothManager private constructor(
                 synchronized(stateLock) {
                     if (sessionId != session) return
                     result.battery?.let { _batteryInfo.value = it }
-                    result.ancMode?.let { _ancMode.value = it }
+                    result.ancMode?.let {
+                        _ancMode.value = it
+                        ancUpdateVersion++
+                    }
                 }
             }
             XiaomiProtocol.OPCODE_REPORT_STATUS -> {
@@ -362,7 +396,10 @@ class BudsBluetoothManager private constructor(
                 synchronized(stateLock) {
                     if (sessionId != session) return
                     result.battery?.let { _batteryInfo.value = it }
-                    result.ancMode?.let { _ancMode.value = it }
+                    result.ancMode?.let {
+                        _ancMode.value = it
+                        ancUpdateVersion++
+                    }
                 }
                 sendBytes(XiaomiProtocol.encode(XiaomiProtocol.encodeStatusAck(message.sequence)))
             }
@@ -370,7 +407,10 @@ class BudsBluetoothManager private constructor(
                 val result = XiaomiProtocol.parseNotifyConfig(message.payload)
                 synchronized(stateLock) {
                     if (sessionId != session) return
-                    result.ancMode?.let { _ancMode.value = it }
+                    result.ancMode?.let {
+                        _ancMode.value = it
+                        ancUpdateVersion++
+                    }
                 }
                 sendBytes(XiaomiProtocol.encode(XiaomiProtocol.encodeNotifyConfigAck(message.sequence)))
             }
@@ -485,6 +525,7 @@ class BudsBluetoothManager private constructor(
             try {
                 out.write(bytes)
                 out.flush()
+                Log.d(TAG, "TX ${bytes.size} bytes: ${bytes.hex()}")
                 true
             } catch (e: IOException) {
                 error = e
@@ -515,13 +556,16 @@ class BudsBluetoothManager private constructor(
     suspend fun switchAncMode(mode: AncMode): Boolean = withContext(Dispatchers.IO) {
         cancelScheduledRelease()
         val command: XiaomiProtocol.Message
+        val startVersion: Long
         synchronized(stateLock) {
             if (!authenticated) {
                 _lastError.value = "Not connected"
                 return@withContext false
             }
+            startVersion = ancUpdateVersion
             command = XiaomiProtocol.encodeSetAncMode(nextSequenceLocked(), mode)
         }
+        Log.d(TAG, "Setting ANC mode to $mode")
 
         if (!sendMessage(command)) {
             _lastError.value = "Failed to send ANC command"
@@ -537,7 +581,10 @@ class BudsBluetoothManager private constructor(
             val reported = response?.let {
                 XiaomiProtocol.parseRunInfo(it.payload, _batteryInfo.value).ancMode
             }
-            if (reported == mode || _ancMode.value == mode) {
+            val notifiedCurrent = synchronized(stateLock) {
+                ancUpdateVersion > startVersion && _ancMode.value == mode
+            }
+            if (reported == mode || notifiedCurrent) {
                 verified = true
                 break
             }
@@ -647,6 +694,9 @@ class BudsBluetoothManager private constructor(
         closeQuietly(inputToClose)
         closeQuietly(outputToClose)
         closeQuietly(socketToClose)
+        if (socketToClose != null) {
+            Log.d(TAG, "Control socket released")
+        }
     }
 
     private fun closeQuietly(closeable: java.io.Closeable?) {
@@ -665,7 +715,8 @@ class BudsBluetoothManager private constructor(
                 message.contains("read failed") || message.contains("timeout") ||
                 message.contains("cancelled") || message.contains("connection")
             ) {
-                "Could not open the control channel. Close the Xiaomi Earbuds app " +
+                "Could not reach the earbuds' control channel. Make sure the buds are " +
+                    "out of the case/powered on and nearby, close the Xiaomi Earbuds app " +
                     "(the control socket allows only one app at a time), make sure the " +
                     "buds aren't connected to another phone, then try again."
             } else {
@@ -682,6 +733,8 @@ class BudsBluetoothManager private constructor(
     }
 
     private fun nowMs(): Long = System.currentTimeMillis()
+
+    private fun ByteArray.hex(): String = joinToString("") { "%02X".format(it) }
 
     companion object {
         private const val TAG = "BudsBluetoothManager"
