@@ -26,6 +26,12 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.redmi.buds.widget%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FVinceSuck%2Fxiaomi-companion%22%2C%22author%22%3A%22VinceSuck%22%2C%22name%22%3A%22Xiaomi%20Companion%22%7D">
+    <img src="docs/images/obtainium-badge.png" alt="Add Xiaomi Companion to Obtainium" height="80">
+  </a>
+</p>
+
+<p align="center">
   <strong>An open-source version of the Xiaomi Earbuds app — battery, ANC and Transparency control right on your home screen.</strong><br>
   A native Android app and frosted-glass home-screen widget that talk directly to Xiaomi / REDMI earbuds over Classic Bluetooth RFCOMM (SPP) — no proprietary Xiaomi Earbuds app required.
 </p>
@@ -187,15 +193,9 @@ The Xiaomi control socket can only be held by one app at a time. While the backg
 - Package metadata and F-Droid submission notes: [`docs/FDROID.md`](docs/FDROID.md)
 - Changelog: [`CHANGELOG.md`](CHANGELOG.md)
 
-<p align="center">
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.redmi.buds.widget%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FVinceSuck%2Fxiaomi-companion%22%2C%22author%22%3A%22VinceSuck%22%2C%22name%22%3A%22Xiaomi%20Companion%22%7D">
-    <img src="docs/images/obtainium-badge.png" alt="Add Xiaomi Companion to Obtainium" height="80">
-  </a>
-</p>
-
 ### Installing with Obtainium
 
-[Obtainium](https://github.com/ImranR98/Obtainium) installs and updates apps directly from GitHub Releases. Tap the button above on an Android phone with Obtainium installed, or add the repository manually:
+[Obtainium](https://github.com/ImranR98/Obtainium) installs and updates apps directly from GitHub Releases. Tap the Obtainium button at the top of this page on an Android phone with Obtainium installed, or add the repository manually:
 
 ```text
 https://github.com/VinceSuck/xiaomi-companion
