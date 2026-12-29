@@ -10,8 +10,19 @@
   <a href="#tech-stack"><img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"></a>
   <a href="#widget-appearance-blur-and-sizing"><img src="https://img.shields.io/badge/Blur-One%20UI%20Home-000000?style=for-the-badge&logo=samsung&logoColor=white" alt="One UI Home blur"></a>
   <a href="https://github.com/VinceSuck/xiaomi-companion"><img src="https://img.shields.io/badge/Version-1.0.0-8AB4F8?style=for-the-badge" alt="Version 1.0.0"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL%203.0-A42E2B?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0"></a>
   <a href="#ai-assisted-development"><img src="https://img.shields.io/badge/AI--coded-DeepSeek%20V4.1%20Flash-7C3AED?style=for-the-badge&logo=opencode&logoColor=white" alt="AI-coded with DeepSeek V4.1 Flash"></a>
+</p>
+
+<p align="center">
+  <details>
+    <summary><strong>More</strong> · License · Security · Contributing · Code of Conduct · Citation</summary>
+    <br>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL%203.0-A42E2B?style=flat-square&logo=gnu&logoColor=white" alt="GPL-3.0"></a>
+    <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-Policy-2F81F7?style=flat-square&logo=github&logoColor=white" alt="Security Policy"></a>
+    <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/Contributing-Guide-238636?style=flat-square&logo=github&logoColor=white" alt="Contributing"></a>
+    <a href="CODE_OF_CONDUCT.md"><img src="https://img.shields.io/badge/Code%20of%20Conduct-2.1-8957E5?style=flat-square&logo=contributorcovenant&logoColor=white" alt="Code of Conduct"></a>
+    <a href="CITATION.cff"><img src="https://img.shields.io/badge/Cite-This%20Repository-6E7681?style=flat-square&logo=academia&logoColor=white" alt="Cite this repository"></a>
+  </details>
 </p>
 
 <p align="center">
