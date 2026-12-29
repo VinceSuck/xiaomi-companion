@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Primary colors - One UI dark neutral palette -->
+    <color name="color_surface">#AA000000</color>
+    <color name="color_on_surface">#FFFFFFFF</color>
+    <color name="color_on_surface_variant">#88FFFFFF</color>
+    <color name="color_primary">#FFFFFFFF</color>
+    <color name="color_primary_variant">#66FFFFFF</color>
+    <color name="color_secondary">#66FFFFFF</color>
+    
+    <!-- Widget background -->
+    <color name="widget_background">#00000000</color>
+    <color name="widget_card">#22FFFFFF</color>
+    
+    <!-- Button states -->
+    <color name="anc_off_bg">#442A2A2A</color>
+    <color name="anc_on_bg">#440066CC</color>
+    <color name="anc_trans_bg">#44009933</color>
+    <color name="button_text_off">#FFFFFFFF</color>
+    <color name="button_text_on">#FFFFFFFF</color>
+    <color name="button_text_transparency">#FFFFFFFF</color>
+</COLOREOF

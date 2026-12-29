@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#AA000000"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <TextView
+                android:id="@+id/widget_brand"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="REDMI Buds"
+                android:textColor="#FFFFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:id="@+id/widget_model"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="8 Lite"
+                android:textColor="#AAFFFFFF"
+                android:textSize="8sp"/>
+
+            <TextView
+                android:id="@+id/widget_connection_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Not connected"
+                android:textColor="#88FFFFFF"
+                android:textSize="8sp"/>
+        </LinearLayout>
+
+        <View
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:background="@drawable/earbud_illustration"/>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:spacing="4dp">
+
+        <Button
+            android:id="@+id/anc_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/anc_off"
+            android:onClick="onAncClick"/>
+
+        <Button
+            android:id="@+id/transparency_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/anc_transparency"
+            android:onClick="onTransparencyClick"/>
+
+        <Button
+            android:id="@+id/off_button"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/anc_off"
+            android:onClick="onOffClick"/>
+
+    </LinearLayout>
+
+</LinearLayout>
