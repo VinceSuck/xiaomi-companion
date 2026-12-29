@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 108 108">
+<!-- Preview only: simulates a launcher cropping the central 72dp viewport
+     from the 108dp adaptive layers and applying a squircle mask. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 72 72">
   <defs>
-    <clipPath id="squircle">
-      <path d="M54,4 C89,4 104,19 104,54 C104,89 89,104 54,104 C19,104 4,89 4,54 C4,19 19,4 54,4 Z"/>
+    <clipPath id="mask">
+      <path d="M 36,1.5 C 60,1.5 70.5,12 70.5,36 C 70.5,60 60,70.5 36,70.5 C 12,70.5 1.5,60 1.5,36 C 1.5,12 12,1.5 36,1.5 Z"/>
     </clipPath>
   </defs>
-  <g clip-path="url(#squircle)">
-    <image xlink:href="ic_launcher_background.svg" x="0" y="0" width="108" height="108"/>
-    <image xlink:href="ic_launcher_foreground.svg" x="0" y="0" width="108" height="108"/>
+  <g clip-path="url(#mask)">
+    <svg x="-18" y="-18" width="108" height="108" viewBox="0 0 108 108" overflow="hidden">
+      <image href="ic_launcher_background.svg" x="0" y="0" width="108" height="108"/>
+      <image href="ic_launcher_foreground.svg" x="0" y="0" width="108" height="108"/>
+    </svg>
   </g>
 </svg>

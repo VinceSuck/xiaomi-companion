@@ -1,100 +1,107 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Ocean Glass adaptive icon foreground: only the white charging case.
+     Drawn on the 108dp adaptive canvas, centered inside the 66dp safe area. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 108 108">
   <defs>
-    <linearGradient id="stemGrad" x1="0" y1="0" x2="0" y2="1">
+    <clipPath id="caseClip">
+      <path d="M 46.5,39 L 61.5,39
+               C 70.0,39 75,44.3 75,52.2
+               L 75,60.8
+               C 75,68.7 70.0,74 61.5,74
+               L 46.5,74
+               C 38.0,74 33,68.7 33,60.8
+               L 33,52.2
+               C 33,44.3 38.0,39 46.5,39 Z"/>
+    </clipPath>
+    <linearGradient id="caseBase" x1="54" y1="39" x2="54" y2="74" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.55" stop-color="#EEF5FF"/>
-      <stop offset="1" stop-color="#CCDCF8"/>
+      <stop offset="0.30" stop-color="#F7FAFF"/>
+      <stop offset="0.56" stop-color="#E7EFFF"/>
+      <stop offset="0.80" stop-color="#CBD9F5"/>
+      <stop offset="1" stop-color="#B8C8EC"/>
     </linearGradient>
-    <radialGradient id="headOuter" cx="0.38" cy="0.32" r="0.78">
+    <linearGradient id="lidGrad" x1="54" y1="39" x2="54" y2="52" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.6" stop-color="#EEF5FF"/>
-      <stop offset="1" stop-color="#C3D6F6"/>
-    </radialGradient>
-    <radialGradient id="headInner" cx="0.4" cy="0.35" r="0.75">
-      <stop offset="0" stop-color="#F9FCFF"/>
-      <stop offset="0.55" stop-color="#DCE9FF"/>
-      <stop offset="1" stop-color="#AEC7EF"/>
-    </radialGradient>
-    <linearGradient id="caseOuter" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#D5E5FF"/>
-      <stop offset="0.5" stop-color="#B9D0F5"/>
-      <stop offset="1" stop-color="#8FAEDF"/>
+      <stop offset="0.55" stop-color="#F8FBFF"/>
+      <stop offset="1" stop-color="#E8F0FF"/>
     </linearGradient>
-    <linearGradient id="caseBody" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="0.42" stop-color="#F3F8FF"/>
-      <stop offset="1" stop-color="#C9DBFA"/>
+    <linearGradient id="bodyShade" x1="54" y1="52" x2="54" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="0.28" stop-color="#EAF1FF" stop-opacity="0.35"/>
+      <stop offset="0.72" stop-color="#B7C9EC" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#8FA8D7" stop-opacity="0.55"/>
     </linearGradient>
-    <linearGradient id="caseHighlight" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.18"/>
-    </linearGradient>
-    <linearGradient id="caseRim" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#8FA9D6"/>
-      <stop offset="1" stop-color="#C6D9F8"/>
-    </linearGradient>
-    <radialGradient id="caseRimInner" cx="0.5" cy="0.35" r="0.7">
-      <stop offset="0" stop-color="#EEF5FF"/>
-      <stop offset="1" stop-color="#B7CCEE"/>
+    <radialGradient id="topSheen" cx="43" cy="42.5" r="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="0.42" stop-color="#FFFFFF" stop-opacity="0.52"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#10245C" stop-opacity="0.42"/>
-      <stop offset="0.65" stop-color="#10245C" stop-opacity="0.18"/>
-      <stop offset="1" stop-color="#10245C" stop-opacity="0"/>
+    <linearGradient id="leftRim" x1="33" y1="56" x2="40" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.80"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rightShade" x1="66" y1="56" x2="75" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#708BC2" stop-opacity="0"/>
+      <stop offset="1" stop-color="#6884BD" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="bottomShade" x1="54" y1="66" x2="54" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6F8BC4" stop-opacity="0"/>
+      <stop offset="1" stop-color="#6A84BA" stop-opacity="0.42"/>
+    </linearGradient>
+    <radialGradient id="ledGlow" cx="54" cy="57" r="3.2" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.88"/>
+      <stop offset="0.36" stop-color="#E2EFFF" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#C2DCFF" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="ledGlow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#8CE7FF" stop-opacity="1"/>
-      <stop offset="0.4" stop-color="#66B8FF" stop-opacity="0.8"/>
-      <stop offset="1" stop-color="#66B8FF" stop-opacity="0"/>
+    <radialGradient id="castShadow" cx="55.5" cy="75.6" r="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#041C52" stop-opacity="0.48"/>
+      <stop offset="0.48" stop-color="#062868" stop-opacity="0.25"/>
+      <stop offset="0.78" stop-color="#082F7A" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#082F7A" stop-opacity="0"/>
     </radialGradient>
   </defs>
 
-  <!-- Subtle halo rings for an audio / active-noise-control cue -->
-  <g fill="none" stroke="#FFFFFF">
-    <circle cx="54" cy="54" r="40.5" stroke-opacity="0.10" stroke-width="1.1"/>
-    <circle cx="54" cy="54" r="35" stroke-opacity="0.16" stroke-width="1.2"/>
-    <circle cx="54" cy="54" r="29.5" stroke-opacity="0.09" stroke-width="1"/>
+  <!-- Soft floating shadow under the case -->
+  <ellipse cx="55.2" cy="76.6" rx="22" ry="3.7" fill="url(#castShadow)"/>
+
+  <!-- White charging case -->
+  <g clip-path="url(#caseClip)">
+    <rect x="33" y="39" width="42" height="35" fill="url(#caseBase)"/>
+
+    <!-- Soft 3D shading: top lid, body, side and bottom falloff -->
+    <rect x="33" y="39" width="42" height="13" fill="url(#lidGrad)"/>
+    <rect x="33" y="51.4" width="42" height="22.6" fill="url(#bodyShade)"/>
+    <rect x="33" y="39" width="10" height="35" fill="url(#leftRim)"/>
+    <rect x="64" y="39" width="11" height="35" fill="url(#rightShade)"/>
+    <rect x="33" y="64" width="42" height="10" fill="url(#bottomShade)"/>
+
+    <!-- Broad soft highlight on the lid -->
+    <ellipse cx="45.5" cy="43.4" rx="15.5" ry="7.5" fill="url(#topSheen)"/>
+
+    <!-- Seam / lid groove -->
+    <path d="M 32.8,51.55 C 42.5,52.25 65.5,52.25 75.2,51.55"
+          fill="none" stroke="#8BA4D3" stroke-opacity="0.62" stroke-width="0.58"/>
+    <path d="M 33.1,52.15 C 42.8,52.85 65.2,52.85 74.9,52.15"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="0.42"/>
+
+    <!-- Slight inner shading along the bottom and side edges -->
+    <path d="M 36.5,68 C 39.5,71.6 43.5,73.2 48,73.6 L 60,73.6 C 64.5,73.2 68.5,71.6 71.5,68"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="0.65"/>
+
+    <!-- Illuminated front LED -->
+    <circle cx="54" cy="57" r="3.2" fill="url(#ledGlow)"/>
+    <circle cx="54" cy="57" r="1.28" fill="#FFFFFF"/>
+    <circle cx="53.65" cy="56.65" r="0.48" fill="#FFFFFF" fill-opacity="0.95"/>
   </g>
 
-  <!-- Reuse the widget earbud/case illustration geometry, centered in the
-       108dp adaptive layer with a generous safe margin. -->
-  <g transform="translate(19.45 19.45) scale(1.08)">
-    <!-- Soft contact shadow under the case -->
-    <ellipse cx="32" cy="57.5" rx="24.5" ry="5.2" fill="url(#shadow)"/>
-
-    <!-- Left earbud stem -->
-    <path fill="#9FB9E4" d="M17.5,20c0,-2.5 2,-4.5 4.5,-4.5h2c1.7,0 3,1.3 3,3v22c0,2.5 -2,4.5 -4.5,4.5h-1c-2.2,0 -4,-1.8 -4,-4z"/>
-    <path fill="url(#stemGrad)" d="M18.5,20c0,-1.9 1.5,-3.4 3.4,-3.4h1.1c1.2,0 2.1,1 2.1,2.2v20c0,1.9 -1.5,3.4 -3.3,3.4s-3.3,-1.5 -3.3,-3.4z"/>
-
-    <!-- Right earbud stem -->
-    <path fill="#9FB9E4" d="M36.5,20c0,-2.5 2,-4.5 4.5,-4.5h2c1.7,0 3,1.3 3,3v22c0,2.5 -2,4.5 -4.5,4.5h-1c-2.2,0 -4,-1.8 -4,-4z"/>
-    <path fill="url(#stemGrad)" d="M37.5,20c0,-1.9 1.5,-3.4 3.4,-3.4h1.1c1.2,0 2.1,1 2.1,2.2v20c0,1.9 -1.5,3.4 -3.3,3.4s-3.3,-1.5 -3.3,-3.4z"/>
-
-    <!-- Left earbud head -->
-    <path fill="#B3C9EC" d="M12,17c0,-5 4,-9 9,-9s9,4 9,9 -4,9 -9,9 -9,-4 -9,-9z"/>
-    <path fill="url(#headOuter)" d="M13.6,16.6c0,-4.1 3.3,-7.4 7.4,-7.4s7.4,3.3 7.4,7.4 -3.3,7.4 -7.4,7.4 -7.4,-3.3 -7.4,-7.4z"/>
-    <path fill="url(#headInner)" d="M17.5,16.5c0,-1.9 1.5,-3.4 3.5,-3.4s3.5,1.5 3.5,3.4 -1.5,3.4 -3.5,3.4 -3.5,-1.5 -3.5,-3.4z"/>
-    <ellipse cx="18.3" cy="13.8" rx="2.4" ry="1.3" fill="#FFFFFF" opacity="0.75"/>
-
-    <!-- Right earbud head -->
-    <path fill="#B3C9EC" d="M34,17c0,-5 4,-9 9,-9s9,4 9,9 -4,9 -9,9 -9,-4 -9,-9z"/>
-    <path fill="url(#headOuter)" d="M35.6,16.6c0,-4.1 3.3,-7.4 7.4,-7.4s7.4,3.3 7.4,7.4 -3.3,7.4 -7.4,7.4 -7.4,-3.3 -7.4,-7.4z"/>
-    <path fill="url(#headInner)" d="M39.5,16.5c0,-1.9 1.5,-3.4 3.5,-3.4s3.5,1.5 3.5,3.4 -1.5,3.4 -3.5,3.4 -3.5,-1.5 -3.5,-3.4z"/>
-    <ellipse cx="40.3" cy="13.8" rx="2.4" ry="1.3" fill="#FFFFFF" opacity="0.75"/>
-
-    <!-- Charging case outer shell -->
-    <path fill="url(#caseOuter)" d="M8,40c0,-4.8 10.7,-8.7 24,-8.7s24,3.9 24,8.7v5.4C56,55.7 45.3,62 32,62S8,55.7 8,45.4z"/>
-    <!-- Charging case front body -->
-    <path fill="url(#caseBody)" d="M10,40c0,-4.4 9.9,-8 22,-8s22,3.6 22,8v4.6c0,9.1 -9.9,15 -22,15S10,53.7 10,44.6z"/>
-    <!-- Case top rim / opening -->
-    <ellipse cx="32" cy="35.2" rx="15" ry="4.8" fill="url(#caseRim)"/>
-    <ellipse cx="32" cy="35" rx="13" ry="3.8" fill="url(#caseRimInner)"/>
-    <ellipse cx="32" cy="35.2" rx="10" ry="2.5" fill="#AFC5E8" opacity="0.9"/>
-    <!-- Glossy front highlight -->
-    <path fill="url(#caseHighlight)" d="M13,42.2c0,-3.2 8.5,-5.8 19,-5.8s19,2.6 19,5.8c0,1.2 -1.2,2.4 -3.4,3.4C44,47 38,48 32,48s-12,-1 -15.6,-2.4C14.2,44.6 13,43.4 13,42.2z"/>
-    <!-- Front status LED -->
-    <circle cx="32" cy="50.6" r="3.6" fill="url(#ledGlow)" opacity="0.85"/>
-    <circle cx="32" cy="50.6" r="1.15" fill="#9CEAFF"/>
-  </g>
+  <!-- Hairline rim light around the case silhouette -->
+  <path d="M 46.5,39 L 61.5,39
+           C 70.0,39 75,44.3 75,52.2
+           L 75,60.8
+           C 75,68.7 70.0,74 61.5,74
+           L 46.5,74
+           C 38.0,74 33,68.7 33,60.8
+           L 33,52.2
+           C 33,44.3 38.0,39 46.5,39 Z"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="0.42"/>
 </svg>

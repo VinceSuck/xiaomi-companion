@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Preview only: rounded-square legacy icon combining foreground and background. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 72 72">
+  <defs>
+    <clipPath id="mask">
+      <rect x="0" y="0" width="72" height="72" rx="14" ry="14"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#mask)">
+    <svg x="-18" y="-18" width="108" height="108" viewBox="0 0 108 108" overflow="hidden">
+      <image href="ic_launcher_background.svg" x="0" y="0" width="108" height="108"/>
+      <image href="ic_launcher_foreground.svg" x="0" y="0" width="108" height="108"/>
+    </svg>
+  </g>
+</svg>

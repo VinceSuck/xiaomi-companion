@@ -234,6 +234,23 @@ keystores and passwords out of version control — `.gitignore` already ignores
 | Sizing | Default 4×2 (`minWidth=250dp`, `minHeight=130dp`, target cells 4×2), resizeable horizontally and vertically. The content is compact at 4×2 and keeps the header/controls pinned to opposite edges with a flexible spacer as height grows. |
 | State and interaction | Three 52dp circular mode buttons with 11sp labels; the active mode gets a brighter blue ring/fill and full-white label. Tapping a button or its label sends the ANC command; tapping the header, battery, earbuds or background opens the app. |
 
+## Launcher Icon
+
+The launcher icon is the **Ocean Glass** design: deep navy/blue with flowing cyan
+and teal glass shapes behind a soft-shaded white charging case and front LED. Layers
+live in `assets/` and are rendered to density-specific PNGs:
+
+- `mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml` provide the adaptive
+  icon (108dp canvas, case centered in the 66dp safe area).
+- `drawable-*/ic_launcher_background.png` is the full-bleed flowing gradient.
+- `drawable-*/ic_launcher_foreground.png` is the white case on a transparent canvas.
+- `drawable/ic_launcher_monochrome.xml` is the Android 13+ themed-icon silhouette.
+- `mipmap-*/ic_launcher*.png` are legacy square/round fallbacks for older launchers.
+
+`assets/ic_launcher_512.png`, `ic_launcher_round_512.png` and
+`ic_launcher_square_512.png` are the full-size previews; the SVGs in `assets/` are
+the editable sources.
+
 ## Bluetooth Protocol Notes
 
 The app talks to the REDMI Buds 8 Lite over **Classic Bluetooth RFCOMM (SPP)**,
