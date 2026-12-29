@@ -79,6 +79,6 @@ jobs:
             NOTES=(--generate-notes)
           fi
           gh release create "${GITHUB_REF_NAME}" dist/* \
-            --title "Xiaomi Companion ${GITHUB_REF_NAME}" \
+            --title "Version ${GITHUB_REF_NAME#v}" \
             --verify-tag \
             "${NOTES[@]}"
