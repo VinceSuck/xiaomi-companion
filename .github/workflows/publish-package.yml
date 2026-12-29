@@ -1,0 +1,67 @@
+name: Publish APK package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose APK should be published
+        required: true
+        default: v1.0.0
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish APK to GitHub Packages (OCI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          TAG="${INPUT_TAG:-$RELEASE_TAG}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Download release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p dist
+          gh release download "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern xiaomi-companion.apk \
+            --pattern xiaomi-companion.apk.sha256 \
+            --dir dist
+
+      - name: Set up ORAS
+        uses: oras-project/setup-oras@v2.0.5
+
+      - name: Publish APK as an OCI artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ steps.meta.outputs.owner }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          REF="ghcr.io/${OWNER}/xiaomi-companion:${VERSION}"
+          cd dist
+          oras push "$REF" \
+            --artifact-type application/vnd.android.package-archive \
+            --annotation "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --annotation "org.opencontainers.image.title=Xiaomi Companion" \
+            --annotation "org.opencontainers.image.version=${VERSION}" \
+            --annotation "org.opencontainers.image.revision=${TAG}" \
+            xiaomi-companion.apk:application/vnd.android.package-archive \
+            xiaomi-companion.apk.sha256:text/plain
+          oras tag "$REF" latest
+          echo "Published $REF"
