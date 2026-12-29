@@ -9,7 +9,7 @@
   <a href="#tech-stack"><img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin"></a>
   <a href="#tech-stack"><img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"></a>
   <a href="#widget-appearance-blur-and-sizing"><img src="https://img.shields.io/badge/Blur-One%20UI%20Home-000000?style=for-the-badge&logo=samsung&logoColor=white" alt="One UI Home blur"></a>
-  <a href="https://github.com/VinceSuck/xiaomi-companion"><img src="https://img.shields.io/badge/Version-1.1.0-8AB4F8?style=for-the-badge" alt="Version 1.1.0"></a>
+  <a href="https://github.com/VinceSuck/xiaomi-companion"><img src="https://img.shields.io/badge/Version-1.0.0-8AB4F8?style=for-the-badge" alt="Version 1.0.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL%203.0-A42E2B?style=for-the-badge&logo=gnu&logoColor=white" alt="GPL-3.0"></a>
   <a href="#ai-assisted-development"><img src="https://img.shields.io/badge/AI--coded-DeepSeek%20V4.1%20Flash-7C3AED?style=for-the-badge&logo=opencode&logoColor=white" alt="AI-coded with DeepSeek V4.1 Flash"></a>
 </p>
@@ -40,6 +40,7 @@
 - [Contributors](#contributors)
 - [Requirements](#requirements)
 - [Quick Start](#quick-start)
+- [Download & Releases](#download--releases)
 - [Building from Source](#building-from-source)
 - [Usage](#usage)
 - [Widget Appearance, Blur & Sizing](#widget-appearance-blur-and-sizing)
@@ -47,6 +48,7 @@
 - [Bluetooth Protocol Notes](#bluetooth-protocol-notes)
 - [Permissions](#permissions)
 - [Troubleshooting](#troubleshooting)
+- [Release Engineering & F-Droid](#release-engineering--f-droid)
 - [AI-Assisted Development](#ai-assisted-development)
 - [License & Disclaimer](#license--disclaimer)
 
@@ -135,7 +137,7 @@ flowchart LR
 | Compile / Target SDK | 35 (Android 15) |
 | Min SDK | 26 (Android 8.0) |
 | Bluetooth transport | Classic Bluetooth RFCOMM (SPP), UUID `0000fd2d-0000-1000-8000-00805f9b34fb` |
-| App version | 1.1.0 (`versionCode 2`) |
+| App version | 1.0.0 (`versionCode 10000`) |
 
 ---
 
@@ -190,6 +192,26 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 > Windows users can run `gradlew.bat testDebugUnitTest lintDebug assembleDebug`.
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+---
+
+## Download & Releases
+
+Grab the latest signed APK from the [GitHub Releases page](https://github.com/VinceSuck/xiaomi-companion/releases/latest).
+
+Each release includes:
+
+- `xiaomi-companion.apk` — signed APK for sideloading
+- `xiaomi-companion.aab` — Android App Bundle for Play Store distribution
+- `xiaomi-companion.apk.sha256` and `xiaomi-companion.aab.sha256` — checksums
+
+Verify the APK checksum before installing:
+
+```bash
+sha256sum -c xiaomi-companion.apk.sha256
+```
+
+> Release builds use the project's release signing key. If you previously installed a debug build, uninstall it first because Android will reject an update signed with a different key.
 
 ---
 
@@ -280,9 +302,28 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Or copy `app-debug.apk` to the phone and open it from a file manager, allowing installation from unknown sources for that file manager.
 
-### Building a release APK (optional)
+### Building a signed release APK (optional)
 
-Create a signing keystore and configure signing in `app/build.gradle.kts` (or build through Android Studio **Build → Generate Signed App Bundle / APK**). Keep keystores and passwords out of version control — `.gitignore` already ignores `*.jks` and `*.keystore`.
+Create a keystore and put its details in `signing/keystore.properties` (git-ignored):
+
+```properties
+storeFile=signing/xiaomi-companion-release.jks
+storePassword=...
+keyAlias=xiaomi-companion
+keyPassword=...
+```
+
+`app/build.gradle.kts` also accepts `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`,
+`RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` environment variables for CI.
+Then run:
+
+```bash
+./gradlew clean testDebugUnitTest lintRelease assembleRelease bundleRelease
+```
+
+Artifacts are written to `app/build/outputs/apk/release/` and
+`app/build/outputs/bundle/release/`. Keep keystores and passwords out of version
+control — `.gitignore` ignores `*.jks`, `*.keystore`, `signing/` and `release-signing/`.
 
 </details>
 
@@ -392,6 +433,15 @@ Protocol references: Gadgetbridge's `redmibuds` implementation (AGPL-3.0, protoc
 | No persistent service notification | Allow notifications for the app (Android 13+); check the Background service card in the app |
 | Control channel cannot be opened | Close the Xiaomi Earbuds app (or any other controller), make sure the buds are not connected to another phone, then retry |
 | Authentication times out | Close apps holding the control socket, keep the buds nearby and awake, then retry |
+
+---
+
+## Release Engineering & F-Droid
+
+- **CI:** `.github/workflows/ci.yml` runs unit tests, lint and a debug build on every push and pull request.
+- **Tagged releases:** pushing a `v*` tag triggers `.github/workflows/release.yml`, which builds a signed APK and AAB and publishes them to GitHub Releases with SHA-256 checksums. Configure repository secrets `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` first.
+- **Release notes:** add `docs/releases/<tag>.md` before tagging to give a release custom notes; otherwise GitHub generates notes automatically.
+- **F-Droid:** fastlane store metadata lives in `fastlane/metadata/android/en-US/`, and [`docs/FDROID.md`](docs/FDROID.md) contains submission steps and a ready-to-adapt `fdroiddata` metadata template.
 
 ---
 

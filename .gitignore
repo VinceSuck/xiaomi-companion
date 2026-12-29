@@ -20,3 +20,8 @@ local.properties
 .DS_Store
 Thumbs.db
 *.swp
+
+# Release signing material (never commit)
+signing/
+release-signing/
+keystore.properties

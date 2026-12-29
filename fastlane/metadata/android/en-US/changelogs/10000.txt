@@ -1,0 +1,1 @@
+First public release of Xiaomi Companion: battery monitoring, ANC/Transparency/Off control, frosted-glass home-screen widget, background connection service, and minimal adaptive icon.

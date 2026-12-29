@@ -1,0 +1,22 @@
+Xiaomi Companion is an open-source alternative to the Xiaomi Earbuds app for managing Xiaomi and REDMI wireless earbuds from your Android phone.
+
+Features:
+• Battery levels for the left earbud, right earbud and charging case, including charging status.
+• Switch between Active Noise Cancellation (ANC), Transparency and Off directly from the app or from a home-screen widget.
+• A frosted-glass home-screen widget with native Samsung One UI wallpaper blur and a translucent fallback on other launchers.
+• A persistent background connection service that keeps your earbuds' battery and noise-control state live.
+• Per-widget device selection, so each widget can control a different paired earbud set.
+• Tap the widget to open the app; use the three circular controls to change noise mode.
+• Clean dark interface with diagnostics for connection state and device information.
+
+Compatibility:
+Currently verified with REDMI Buds 8 Lite over Classic Bluetooth RFCOMM (SPP). Other devices using the same protocol may work, but are not officially tested yet.
+
+Privacy:
+The app does not request internet access and does not collect or transmit personal data. All communication happens directly between your phone and your paired earbuds over Bluetooth.
+
+Open source:
+Xiaomi Companion is licensed under the GNU General Public License v3.0. Source code is available at https://github.com/VinceSuck/xiaomi-companion. The project was vibe-coded with AI assistance (DeepSeek V4.1 Flash in OpenCode).
+
+Notes:
+The earbuds control connection can only be held by one app at a time. Stop the background service before using the official Xiaomi Earbuds app. This project is not affiliated with Xiaomi, Redmi or Samsung.
