@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
 
 jobs:
   release:
@@ -68,6 +69,29 @@ jobs:
           sha256sum xiaomi-companion.apk > xiaomi-companion.apk.sha256
           sha256sum xiaomi-companion.aab > xiaomi-companion.aab.sha256
           cat xiaomi-companion.apk.sha256 xiaomi-companion.aab.sha256
+
+      - name: Set up ORAS
+        uses: oras-project/setup-oras@v2.0.5
+
+      - name: Publish APK to GitHub Packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          OWNER_LC="${OWNER,,}"
+          VERSION="${GITHUB_REF_NAME#v}"
+          REF="ghcr.io/${OWNER_LC}/xiaomi-companion:${VERSION}"
+          cd dist
+          oras push "$REF" \
+            --artifact-type application/vnd.android.package-archive \
+            --annotation "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --annotation "org.opencontainers.image.title=Xiaomi Companion" \
+            --annotation "org.opencontainers.image.version=${VERSION}" \
+            --annotation "org.opencontainers.image.revision=${GITHUB_REF_NAME}" \
+            xiaomi-companion.apk:application/vnd.android.package-archive \
+            xiaomi-companion.apk.sha256:text/plain
+          oras tag "$REF" latest
 
       - name: Publish GitHub Release
         env:
