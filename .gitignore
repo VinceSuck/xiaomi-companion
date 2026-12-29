@@ -1,21 +1,22 @@
 # Gradle
-/.gradle
-/build
+.gradle/
+build/
+**/build/
 
-# Android Studio
-/.idea/
+# Android Studio / IntelliJ
+.idea/
 *.iml
 *.iws
+*.ipr
 
-# APKs
-/app/build/
-
-# Local properties
+# Local configuration
 local.properties
 
-# OS
-.DS_Store
-*.swp
+# Signing secrets
+*.jks
+*.keystore
 
-# Kotlin
-*.class
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp

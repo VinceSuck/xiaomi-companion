@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Redmi Buds Widget</string>
+    <string name="config_title">Configure Redmi Buds widget</string>
+    <string name="widget_brand">REDMI Buds</string>
+    <string name="widget_model">8 Lite</string>
+    <string name="widget_connected">Connected</string>
+    <string name="widget_connecting">Connecting…</string>
+    <string name="widget_authenticating">Authenticating…</string>
+    <string name="widget_not_connected">Not connected</string>
+    <string name="widget_no_device">Select device</string>
+    <string name="widget_battery_level" formatted="false">--%/--%/--%</string>
+    <string name="widget_anc">ANC</string>
+    <string name="widget_transparency">Transparency</string>
+    <string name="widget_off">Off</string>
+    <string name="widget_description">Battery and noise control for REDMI Buds 8 Lite</string>
+</resources>

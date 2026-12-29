@@ -1,0 +1,261 @@
+# REDMI Buds 8 Lite Widget
+
+A native Android app and 4×2 home-screen widget for monitoring and controlling
+**REDMI Buds 8 Lite** earbuds over Classic Bluetooth RFCOMM (SPP), without
+opening the official Xiaomi Earbuds app.
+
+## Features
+
+- **Battery monitoring** – left earbud, right earbud and charging case levels,
+  including per-component charging flags.
+- **Noise control** – switch between **ANC**, **Transparency** and **Off** from
+  the app or directly from the home-screen widget.
+- **Device selection** – pick any paired Bluetooth device; the selected device
+  is remembered for both the app and each widget instance.
+- **Widget configuration** – the 4×2 widget lets each instance target a
+  different paired device and highlights the active noise mode.
+- **Refresh on tap** – tap the battery/status text on the widget to refresh the
+  reading or reconnect.
+- **Diagnostics** – shows connection state, device info (name, vendor ID,
+  product ID) and human-readable errors.
+- **Unit-tested protocol layer** – frame encoding/decoding, TLV parsing, battery
+  parsing and ANC mode mapping are pure Kotlin and covered by JUnit tests.
+
+## Requirements
+
+- **JDK 17** (JDK 21 also works with Gradle 8.13)
+- **Android SDK Platform 35** (`platforms;android-35`)
+- **Android SDK Build-Tools 35.0.0** (`build-tools;35.0.0`)
+- **Android Studio** (recommended) or the Android command-line tools
+- An Android device running **Android 8.0 (API 26) or newer**
+- A paired **REDMI Buds 8 Lite** for real-device testing
+
+The project uses:
+
+| Component | Version |
+|-----------|---------|
+| Gradle wrapper | 8.13 |
+| Android Gradle Plugin | 8.7.0 |
+| Kotlin | 2.0.21 |
+| Compose BOM | 2024.10.01 |
+| Compile / Target SDK | 35 |
+| Min SDK | 26 |
+
+## Project Structure
+
+```
+.
+├── app/
+│   ├── build.gradle.kts
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── kotlin/com/redmi/buds/widget/
+│       │   │   ├── MainActivity.kt
+│       │   │   ├── WidgetConfigurationActivity.kt
+│       │   │   ├── bluetooth/BudsBluetoothManager.kt
+│       │   │   ├── device/AncMode.kt
+│       │   │   ├── device/BatteryInfo.kt
+│       │   │   ├── preferences/WidgetPreferences.kt
+│       │   │   ├── protocol/XiaomiProtocol.kt
+│       │   │   ├── ui/...
+│       │   │   └── widget/BudsWidgetProvider.kt
+│       │   └── res/...
+│       └── test/kotlin/...            # JUnit protocol/device tests
+├── FeasibilityReport.md               # Phase 1 protocol research
+├── gradle/wrapper/                    # Gradle wrapper (committed)
+├── build.gradle.kts
+├── settings.gradle.kts
+└── README.md
+```
+
+## Building the APK from Any PC
+
+The steps below work on **Windows**, **macOS** and **Linux**.
+
+### 1. Install JDK 17
+
+Install a JDK 17 distribution (for example Eclipse Temurin or the JDK bundled
+with Android Studio) and make sure `JAVA_HOME` points to it.
+
+```bash
+# macOS / Linux example
+export JAVA_HOME=/path/to/jdk-17
+export PATH="$JAVA_HOME/bin:$PATH"
+
+# Windows (PowerShell) example
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+```
+
+Verify with:
+
+```bash
+java -version
+```
+
+### 2. Install the Android SDK
+
+**Option A – Android Studio (easiest):**
+
+1. Install Android Studio.
+2. Open **Settings → Languages & Frameworks → Android SDK**.
+3. On the **SDK Platforms** tab, install **Android 15 (API 35)**.
+4. On the **SDK Tools** tab, install **Android SDK Build-Tools 35.0.0** and
+   **Android SDK Platform-Tools**.
+
+**Option B – Command-line tools only:**
+
+```bash
+# Example paths; adjust to your installation location
+export ANDROID_HOME="$HOME/Android/Sdk"
+
+sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+yes | sdkmanager --licenses
+```
+
+On Windows, `ANDROID_HOME` might look like `C:\Users\<you>\AppData\Local\Android\Sdk`.
+
+### 3. Point Gradle at the SDK
+
+Gradle finds the SDK through `ANDROID_HOME` (or `ANDROID_SDK_ROOT`). You can
+also create a local `local.properties` file in the project root (this file is
+git-ignored and **must not be committed**):
+
+```properties
+# macOS / Linux
+sdk.dir=/home/you/Android/Sdk
+
+# Windows (escape backslashes or use forward slashes)
+sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk
+```
+
+### 4. Clone and build
+
+```bash
+git clone https://github.com/VinceSuck/redmi-buds-widget.git
+cd redmi-buds-widget
+```
+
+**macOS / Linux:**
+
+```bash
+chmod +x gradlew          # only needed if execute permission was lost
+./gradlew assembleDebug
+```
+
+**Windows (PowerShell / CMD):**
+
+```bat
+gradlew.bat assembleDebug
+```
+
+Gradle downloads its own distribution and dependencies on the first build, so
+an internet connection is required once.
+
+The debug APK is written to:
+
+```
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+### 5. Run tests and lint (optional but recommended)
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew lintDebug
+```
+
+### 6. Install on a phone
+
+Via USB debugging:
+
+```bash
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Or copy `app-debug.apk` to the phone and open it from a file manager, allowing
+installation from unknown sources for that file manager.
+
+### Building a release APK (optional)
+
+Create a signing keystore and configure signing in `app/build.gradle.kts` (or
+build through Android Studio **Build → Generate Signed App Bundle / APK**). Keep
+keystores and passwords out of version control — `.gitignore` already ignores
+`*.jks` and `*.keystore`.
+
+## Usage
+
+1. Pair the REDMI Buds 8 Lite in the phone's system Bluetooth settings.
+2. Open **Redmi Buds Widget** and grant the Bluetooth / nearby-devices
+   permission.
+3. Select the paired earbuds from the list, then tap **Connect**.
+4. Use the ANC / Transparency / Off buttons in the app.
+5. Long-press the home screen, add the **REDMI Buds Widget** (4×2), and choose
+   the device in the configuration screen.
+6. Tap the widget's mode buttons to switch noise control; tap the battery or
+   connection text to refresh/reconnect.
+
+### Widget buttons
+
+- **ANC** – enable Active Noise Cancellation
+- **Transparency** – enable Transparency mode
+- **Off** – disable noise control
+- **Battery / status text** – refresh battery and reconnect if needed
+
+## Bluetooth Protocol Notes
+
+The app talks to the earbuds over Classic Bluetooth RFCOMM (SPP), service UUID
+`0000FD2D-0000-1000-8000-00805F9B34FB`.
+
+Frames use the reverse-engineered Xiaomi format:
+
+```
+FE DC BA | flags | opcode | lengthHi lengthLo | payload... | EF
+```
+
+- `GET_TARGET_INFO` (`0x02`) – vendor ID, product ID, device name
+- `GET_DEVICE_RUN_INFO` (`0x09`) – battery TLV (`0x07`) and noise state (`0x09`)
+- `SET_TARGET_INFO` (`0x08`, type `0x04`) – `00` Off, `01` ANC, `02` Transparency
+- `AUTH` (`0x11`) – challenge/response authentication handshake
+
+Battery bytes use bit 7 as the charging flag, bits 0–6 as the percentage and
+`0xFF` for unknown. See `FeasibilityReport.md` for the original protocol
+research and `XiaomiProtocol.kt` for the tested implementation.
+
+> **Status:** The protocol code is structured and unit-tested, but the exact
+> authentication handshake and some TLVs can vary by firmware. Test on your
+> own earbuds and expect to adjust protocol details if a firmware revision
+> behaves differently.
+
+## Permissions
+
+- **Android 12+**: `BLUETOOTH_CONNECT` and `BLUETOOTH_SCAN` (requested at
+  runtime).
+- **Android 8–11**: `BLUETOOTH`, `BLUETOOTH_ADMIN` and location permission
+  (required by the platform for Bluetooth device discovery/listing).
+
+## Troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| `SDK location not found` | Set `ANDROID_HOME` or create `local.properties` with `sdk.dir=...` |
+| `Failed to install the following Android SDK packages` | Run `sdkmanager "platforms;android-35" "build-tools;35.0.0"` and accept licenses |
+| `./gradlew: Permission denied` | Run `chmod +x gradlew` |
+| `Unsupported class file major version` | Use JDK 17 and set `JAVA_HOME` |
+| Build stuck downloading Gradle | Check your network/proxy; the wrapper needs `services.gradle.org` once |
+| App cannot list paired devices | Grant Bluetooth / nearby-devices permission, or pair the buds first in system settings |
+| Widget shows “Not connected” | Tap the widget battery/status text to connect, or open the app and connect first |
+| `Authentication handshake failed` | Make sure the buds are not connected to the official Xiaomi app/another phone; retry |
+
+## Continuous Integration
+
+`.github/workflows/android.yml` runs unit tests, lint and a debug APK build on
+GitHub Actions for every push and pull request, and uploads the APK as a build
+artifact.
+
+## License / Disclaimer
+
+This project is for educational and interoperability purposes. Protocol
+research is based on community work such as Gadgetbridge and PairFree. This
+project is not affiliated with Xiaomi or Redmi.
