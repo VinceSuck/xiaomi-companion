@@ -123,15 +123,21 @@ class BudsWidgetProvider : AppWidgetProvider() {
                     context.getString(R.string.widget_authenticating)
                 else -> context.getString(R.string.widget_not_connected)
             }
-            views.setTextViewText(R.id.widget_connection_status, statusText)
+            val subtitle = context.getString(R.string.widget_subtitle_format, statusText)
+            views.setTextViewText(R.id.widget_subtitle, subtitle)
             views.setFloat(
-                R.id.widget_connection_status,
+                R.id.widget_subtitle,
                 "setAlpha",
                 if (connectionState == BudsBluetoothManager.ConnectionState.CONNECTED) 1.0f else 0.6f
             )
 
             val battery = manager?.batteryInfo?.value ?: BatteryInfo()
-            views.setTextViewText(R.id.widget_battery_level, battery.summary())
+            views.setTextViewText(R.id.widget_battery_level, battery.primaryText())
+            views.setFloat(
+                R.id.widget_battery_level,
+                "setAlpha",
+                if (battery.isValid) 1.0f else 0.5f
+            )
 
             val connected = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED
             val mode = manager?.ancMode?.value ?: AncMode.OFF
@@ -139,21 +145,19 @@ class BudsWidgetProvider : AppWidgetProvider() {
             setButtonState(views, R.id.transparency_button, connected && mode == AncMode.TRANSPARENCY)
             setButtonState(views, R.id.off_button, connected && mode == AncMode.OFF)
 
-            views.setOnClickPendingIntent(
-                R.id.anc_button,
-                actionIntent(context, ACTION_SET_ANC, appWidgetId, REQ_ANC)
-            )
-            views.setOnClickPendingIntent(
-                R.id.transparency_button,
+            val ancIntent = actionIntent(context, ACTION_SET_ANC, appWidgetId, REQ_ANC)
+            val transparencyIntent =
                 actionIntent(context, ACTION_SET_TRANSPARENCY, appWidgetId, REQ_TRANSPARENCY)
-            )
-            views.setOnClickPendingIntent(
-                R.id.off_button,
-                actionIntent(context, ACTION_SET_OFF, appWidgetId, REQ_OFF)
-            )
+            val offIntent = actionIntent(context, ACTION_SET_OFF, appWidgetId, REQ_OFF)
+            views.setOnClickPendingIntent(R.id.anc_button, ancIntent)
+            views.setOnClickPendingIntent(R.id.anc_label, ancIntent)
+            views.setOnClickPendingIntent(R.id.transparency_button, transparencyIntent)
+            views.setOnClickPendingIntent(R.id.transparency_label, transparencyIntent)
+            views.setOnClickPendingIntent(R.id.off_button, offIntent)
+            views.setOnClickPendingIntent(R.id.off_label, offIntent)
             val refreshIntent = actionIntent(context, ACTION_REFRESH, appWidgetId, REQ_REFRESH)
             views.setOnClickPendingIntent(R.id.widget_battery_level, refreshIntent)
-            views.setOnClickPendingIntent(R.id.widget_connection_status, refreshIntent)
+            views.setOnClickPendingIntent(R.id.widget_subtitle, refreshIntent)
             return views
         }
 
@@ -161,7 +165,7 @@ class BudsWidgetProvider : AppWidgetProvider() {
             views.setInt(
                 viewId,
                 "setBackgroundResource",
-                if (active) R.drawable.widget_button_active else R.drawable.widget_button_inactive
+                if (active) R.drawable.widget_circle_active else R.drawable.widget_circle_inactive
             )
         }
 

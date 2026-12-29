@@ -3,7 +3,4 @@
     <color name="color_background">#FF101214</color>
     <color name="color_on_surface">#FFE8EAED</color>
     <color name="color_on_surface_variant">#FFB0B6BD</color>
-    <color name="widget_background">#CC14171A</color>
-    <color name="widget_button_active">#FF2B5C99</color>
-    <color name="widget_button_inactive">#22FFFFFF</color>
 </resources>

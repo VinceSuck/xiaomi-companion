@@ -13,7 +13,11 @@ opening the official Xiaomi Earbuds app.
 - **Device selection** – pick any paired Bluetooth device; the selected device
   is remembered for both the app and each widget instance.
 - **Widget configuration** – the 4×2 widget lets each instance target a
-  different paired device and highlights the active noise mode.
+  different paired device and highlights the active noise mode. Its dark
+  translucent card mirrors the device design: brand/status header, earbuds
+  illustration, battery icon with a single representative percentage (the
+  lowest available reading) and three circular ANC / Transparency / Off
+  controls with labels.
 - **Refresh on tap** – tap the battery/status text on the widget to refresh the
   reading or reconnect.
 - **Diagnostics** – shows connection state, device info (name, vendor ID,

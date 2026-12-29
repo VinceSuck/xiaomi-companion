@@ -38,4 +38,22 @@ class BatteryInfoTest {
         val battery = BatteryInfo(left = 80, right = 70)
         assertEquals("80%/70%", battery.summary())
     }
+
+    @Test
+    fun primaryPercentageUsesLowestPositiveLevel() {
+        assertEquals(60, BatteryInfo(left = 80, right = 70, case = 60).primaryPercentage())
+        assertEquals(70, BatteryInfo(left = 80, right = 70).primaryPercentage())
+        assertEquals(45, BatteryInfo(left = 0, right = 45, case = 90).primaryPercentage())
+    }
+
+    @Test
+    fun primaryIsNullWhenNoReadings() {
+        assertEquals(null, BatteryInfo().primaryPercentage())
+        assertEquals("--%", BatteryInfo().primaryText())
+    }
+
+    @Test
+    fun primaryTextFormatsPercentage() {
+        assertEquals("60%", BatteryInfo(left = 80, right = 70, case = 60).primaryText())
+    }
 }

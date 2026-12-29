@@ -36,6 +36,19 @@ data class BatteryInfo(
         }
     }
 
+    /**
+     * Single representative battery percentage for compact displays such as
+     * the home-screen widget: the lowest positive reading among left, right
+     * and case. Returns `null` when no reading is available.
+     */
+    fun primaryPercentage(): Int? {
+        val levels = listOf(left, right, case).filter { it > 0 }
+        return levels.minOrNull()
+    }
+
+    /** Compact display string for the widget, e.g. `80%` or `--%`. */
+    fun primaryText(): String = primaryPercentage()?.let { "$it%" } ?: "--%"
+
     private fun formatLevel(level: Int, charging: Boolean = false): String =
         if (charging) "$level%+" else "$level%"
 }
