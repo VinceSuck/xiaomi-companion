@@ -71,6 +71,12 @@ fun EqualizerCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            } else {
+                Text(
+                    "Tap to change EQ preset",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -264,3 +270,81 @@ private data class ToggleRowData(
     val value: Boolean,
     val onChanged: (Boolean) -> Unit
 )
+
+private val StrengthOptions = listOf(
+    0 to "Balanced",
+    1 to "Light",
+    2 to "Deep",
+    3 to "Adaptive"
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NoiseStrengthCard(
+    ancStrength: Int?,
+    transparencyStrength: Int?,
+    enabled: Boolean,
+    onAncStrengthChanged: (Int) -> Unit,
+    onTransparencyStrengthChanged: (Int) -> Unit
+) {
+    if (ancStrength == null && transparencyStrength == null) return
+    Card {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Noise control strength", style = MaterialTheme.typography.titleMedium)
+            ancStrength?.let { current ->
+                StrengthSelector(
+                    title = "Active noise cancellation",
+                    current = current,
+                    enabled = enabled,
+                    onSelected = onAncStrengthChanged
+                )
+            }
+            transparencyStrength?.let { current ->
+                StrengthSelector(
+                    title = "Transparency",
+                    current = current,
+                    enabled = enabled,
+                    onSelected = onTransparencyStrengthChanged
+                )
+            }
+            if (!enabled) {
+                Text(
+                    "Connect to change noise control strength.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StrengthSelector(
+    title: String,
+    current: Int,
+    enabled: Boolean,
+    onSelected: (Int) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(title, style = MaterialTheme.typography.labelLarge)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            StrengthOptions.forEach { (value, label) ->
+                FilterChip(
+                    selected = current == value,
+                    onClick = { onSelected(value) },
+                    enabled = enabled,
+                    label = { Text(label) }
+                )
+            }
+        }
+    }
+}

@@ -53,6 +53,7 @@ import com.redmi.buds.widget.ui.BatteryDisplay
 import com.redmi.buds.widget.ui.DeviceTogglesCard
 import com.redmi.buds.widget.ui.EqualizerCard
 import com.redmi.buds.widget.ui.GesturesCard
+import com.redmi.buds.widget.ui.NoiseStrengthCard
 import com.redmi.buds.widget.ui.RedmiBudsTheme
 import com.redmi.buds.widget.util.Permissions
 import com.redmi.buds.widget.widget.BudsWidgetProvider
@@ -549,6 +550,18 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
             }
         )
     }
+
+    NoiseStrengthCard(
+        ancStrength = config.effectStrengthAnc,
+        transparencyStrength = config.effectStrengthTransparency,
+        enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
+        onAncStrengthChanged = { strength ->
+            scope.launch { manager.setEffectStrength(target = 1, strength = strength) }
+        },
+        onTransparencyStrengthChanged = { strength ->
+            scope.launch { manager.setEffectStrength(target = 2, strength = strength) }
+        }
+    )
 
     DeviceTogglesCard(
         config = config,

@@ -90,6 +90,21 @@ object DeviceProfiles {
             )
         ),
         DeviceProfile(
+            model = "Redmi Buds 6 Lite",
+            namePattern = "REDMI Buds 6 Lite",
+            features = DeviceFeatures(
+                anc = true,
+                transparency = true,
+                earDetection = true,
+                equalizer = true,
+                gestures = true,
+                dualConnection = false,
+                adaptiveSound = false,
+                adaptiveAnc = false,
+                autoAnswer = false
+            )
+        ),
+        DeviceProfile(
             model = "Redmi Buds 5 Pro",
             namePattern = "REDMI Buds 5 Pro",
             features = DeviceFeatures(
@@ -97,7 +112,20 @@ object DeviceProfiles {
                 equalizer = true,
                 dualConnection = true,
                 adaptiveSound = true,
+                adaptiveAnc = true,
                 autoAnswer = true
+            )
+        ),
+        DeviceProfile(
+            model = "Redmi Buds 5",
+            namePattern = "REDMI Buds 5",
+            features = DeviceFeatures(
+                earDetection = true,
+                equalizer = true,
+                dualConnection = false,
+                adaptiveSound = false,
+                adaptiveAnc = false,
+                autoAnswer = false
             )
         ),
         DeviceProfile(

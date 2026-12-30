@@ -66,6 +66,7 @@ Xiaomi Companion replaces the official Xiaomi Earbuds app for everyday battery a
 - **Equalizer presets** (Balanced, Treble boost, Bass boost, Voice, Volume boost, Custom) read and applied over the control channel on supported models.
 - **Per-side touch controls** for single tap, double tap, triple tap and long press, read from the earbuds and editable from the app.
 - **Device settings** such as dual-device connection, auto answer, adaptive sound, adaptive ANC, personalized ANC and in-ear detection appear only when the connected earbuds report them.
+- **Noise control strength** (Balanced, Light, Deep, Adaptive) for ANC and Transparency when the model supports `CONFIG_SOUND_CONTROL`.
 - **Device information** now includes firmware version and live in-ear wear status.
 - Model profiles match the advertised Bluetooth name and control which settings are queried; unknown Xiaomi / REDMI devices still get battery and noise control.
 

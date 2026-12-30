@@ -53,6 +53,7 @@ object XiaomiProtocol {
     const val CONFIG_GESTURES = 0x02
     const val CONFIG_AUTO_ANSWER = 0x03
     const val CONFIG_DOUBLE_CONNECTION = 0x04
+    const val CONFIG_EAR_DETECTION = 0x06
     const val CONFIG_EQ_PRESET = 0x07
     const val CONFIG_SOUND_CONTROL = 0x0B
     const val CONFIG_ADAPTIVE_ANC = 0x25
@@ -512,6 +513,9 @@ object XiaomiProtocol {
             }
             CONFIG_GESTURES -> previous.copy(
                 gestures = parseGestureBindings(values, previous.gestures)
+            )
+            CONFIG_EAR_DETECTION -> previous.copy(
+                earDetection = parseBool(values) ?: previous.earDetection
             )
             CONFIG_DOUBLE_CONNECTION -> previous.copy(
                 doubleConnection = parseBool(values) ?: previous.doubleConnection

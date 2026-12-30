@@ -7,6 +7,9 @@ package com.redmi.buds.widget.device
  */
 data class EqPreset(val code: Int, val label: String)
 
+/** 10-band equalizer band values (each 0-255, representing dB gain). */
+data class EqBand(val index: Int, val gain: Int)
+
 object EqPresets {
     const val BALANCED = 21
     const val TREBLE = 6

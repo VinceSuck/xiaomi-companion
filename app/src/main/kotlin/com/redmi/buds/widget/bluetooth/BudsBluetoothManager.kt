@@ -652,6 +652,8 @@ class BudsBluetoothManager private constructor(
             if (features.equalizer) add(XiaomiProtocol.CONFIG_EQ_PRESET)
             if (features.dualConnection) add(XiaomiProtocol.CONFIG_DOUBLE_CONNECTION)
             if (features.autoAnswer) add(XiaomiProtocol.CONFIG_AUTO_ANSWER)
+            if (features.earDetection) add(XiaomiProtocol.CONFIG_EAR_DETECTION)
+            if (features.anc || features.transparency) add(XiaomiProtocol.CONFIG_SOUND_CONTROL)
             if (features.adaptiveSound) add(XiaomiProtocol.CONFIG_ADAPTIVE_SOUND)
             if (features.adaptiveAnc) {
                 add(XiaomiProtocol.CONFIG_ADAPTIVE_ANC)
@@ -716,6 +718,12 @@ class BudsBluetoothManager private constructor(
 
     suspend fun setCustomizedAnc(enabled: Boolean): Boolean =
         applyConfig(XiaomiProtocol.CONFIG_CUSTOMIZED_ANC, byteArrayOf(if (enabled) 1 else 0))
+
+    suspend fun setEffectStrength(target: Int, strength: Int): Boolean =
+        applyConfig(
+            XiaomiProtocol.CONFIG_SOUND_CONTROL,
+            byteArrayOf(target.toByte(), strength.toByte())
+        )
 
     suspend fun setEarDetection(enabled: Boolean): Boolean = withContext(Dispatchers.IO) {
         cancelScheduledRelease()

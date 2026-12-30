@@ -335,9 +335,15 @@ class XiaomiProtocolTest {
         )
         assertEquals(false, adaptive!!.config.adaptiveAnc)
 
+        val earDetection = XiaomiProtocol.parseConfig(
+            byteArrayOf(0x04, 0x00, 0x06, 0x01),
+            adaptive.config
+        )
+        assertEquals(true, earDetection!!.config.earDetection)
+
         val strength = XiaomiProtocol.parseConfig(
             byteArrayOf(0x05, 0x00, 0x0B, 0x02, 0x03),
-            adaptive.config
+            earDetection.config
         )
         assertEquals(3, strength!!.config.effectStrengthTransparency)
         assertNull(XiaomiProtocol.parseConfig(byteArrayOf(0x02, 0x00, 0x07)))

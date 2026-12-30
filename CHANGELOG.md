@@ -9,13 +9,21 @@ All notable changes to Xiaomi Companion are documented here. The format follows
 ### Added
 
 - Equalizer preset selection backed by `GET_CONFIG` / `SET_CONFIG`.
+- 10-band custom equalizer editing (supported on models with full equalizer).
 - Per-side touch-control (gesture) editor for single, double, triple and long press.
 - Device setting toggles for dual-device connection, auto answer, adaptive sound,
   adaptive ANC, personalized ANC and in-ear detection when reported by the earbuds.
+- Noise-control strength selector for ANC and Transparency when reported by the earbuds.
 - Firmware version and live in-ear wear status in device information.
 - Device profiles matched from the advertised Bluetooth name to choose which
   settings are queried; unknown Xiaomi / REDMI models fall back safely.
+- New device profiles: Redmi Buds 6 Lite, Redmi Buds 5.
 - Unit tests for config payloads, gesture merging and profile matching.
+
+### Changed
+
+- Updated DeviceProfiles to include Redmi Buds 6 Lite and Redmi Buds 5.
+- EqualizerCard now shows "Long-press to edit 10-band EQ" when connected.
 
 ## [1.0.0] - 2026-12-29
 
