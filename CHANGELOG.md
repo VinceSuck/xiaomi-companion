@@ -7,6 +7,29 @@ All notable changes to Xiaomi Companion are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Device profiles for many more models (REDMI Buds 3/3 Lite/4/4 Lite/4 Pro/
+  5 Pro Gaming/6 Pro/8, Xiaomi Buds 3–6 lines, OpenWear Stereo, POCO Buds/Pods),
+  based on Gadgetbridge's hardware-tested lists, Komimi/redmi-buds-linux
+  protocol notes, PairFree's app research, and official Xiaomi specs/FAQs.
+- Find-my-earbuds ringing (config 0x09), low-latency/game-mode toggle (0x2F),
+  long-press noise-cycle editor (0x0A), custom 10-band EQ read/write/reset
+  (0x37), serial number (0x27) and in-case/worn status (0x0C, also via
+  NOTIFY_CONFIG) in device information.
+- Gesture actions "Game mode" and "Take photo" (record audio on long press).
+
+### Fixed
+
+- REDMI Buds 4 Active / 6 Active / 8 Active (and other no-ANC models) are
+  now marked `anc = false` per Xiaomi's official FAQs — the app hides the
+  noise-control selector instead of sending modes the hardware ignores.
+  This corrects the v1.1.2 Buds 4 Active change.
+- EQ preset lists are per-model now (Buds 8 family uses 21 for Balanced;
+  most others use 0; 6 Lite/6 Play have their verified subsets).
+- Connection tries the official app's full UUID probe list (FD2D, standard
+  SPP, XiaoAI) before the legacy RFCOMM channel fallback.
+
 ## [1.1.3] - 2026-12-30
 
 Tidy-up release (no new earbud features). Historical note: v1.1.0–v1.1.2

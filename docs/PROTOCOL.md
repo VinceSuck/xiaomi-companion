@@ -106,3 +106,46 @@ white charging-case silhouette, seam and LED cutouts. Adaptive icon in
 `mipmap-anydpi/ic_launcher*.xml`, foreground/background in `drawable-*/`,
 monochrome layer in `drawable/ic_launcher_monochrome.xml`, editable sources
 under `assets/`.
+
+## Research findings from other projects (Dec 2026)
+
+Cross-checked against Gadgetbridge (hardware-tested device pages), the
+official Xiaomi Earbuds app decompilation research in PairFree, the
+hardware-verified Komimi (Redmi Buds 6 Lite) and redmi-buds-linux
+(6 Play / 6 Lite) protocol notes, XiaomayEarbudsWin, and BudsLink:
+
+- **No-ANC models:** official Xiaomi FAQs state REDMI Buds 4 Active,
+  6 Active and 8 Active have no ANC hardware (ENC for calls only).
+  Their profiles now set `anc = false`, and the app hides the noise
+  control selector for them. (This was the root cause of the original
+  "Buds 4 Active ANC modes don't work" report.)
+- **Per-model EQ presets:** preset 0 = Balanced on most models, but the
+  Buds 8 family uses 21. REDMI Buds 6 Lite offers 0/1/5/6/10 only;
+  6 Play/6 Active offer 0/1/5/6/7. Preset lists now live in the device
+  profile (`EqPresets`).
+- **Custom 10-band EQ (config 0x37):** report layout and write/reset
+  encodings implemented (frequency u16 BE + signed gain byte per band).
+  Verified by Gadgetbridge on 6 Lite / 8 Active; ignored by 6 Play
+  firmware, so it stays off there.
+- **Find my earbuds (config 0x09 `[state, side]`), low latency (0x2F),
+  long-press noise cycle (0x0A bitmasks), in-case/worn bitmap (0x0C),
+  serial number (0x27):** implemented from the app-code/hardware
+  findings above; in-case bits are also pushed via NOTIFY_CONFIG.
+- **Gesture actions 7 (game mode) and 9 (take photo)** are accepted by
+  the firmware (9 verified on 6 Play hardware); added to the pickers.
+- **Transport probe list:** the official app tries the FD2D UUID, then
+  standard SPP, then the XiaoAI UUID. All three are now tried.
+- **Not implemented (researched, deferred):** BLE/GATT transport
+  (service AF00 — unverified by everyone so far), spatial audio /
+  head tracking (config 0x1D bits), voice detection
+  (SET_TARGET_INFO type 2 — no hardware verification found),
+  adaptive volume (0x48), virtual surround (0x24), ear-tip fit test,
+  personal spatial audio measurement, recording/translation, and all
+  OTA/reboot/log opcodes (never sent by design).
+
+New device profiles added from these sources: REDMI Buds 3 / 3 Lite /
+4 / 4 Lite / 4 Pro / 5 Pro Gaming / 6 Pro / 8, Xiaomi Buds
+3 / 3 Pro / 3T Pro / 4 / 4 Pro / 5 / 5 Pro / 6 / 6 Pro,
+Xiaomi OpenWear Stereo, POCO Buds Pro, POCO Pods. Rows marked
+"inferred" in PairFree's research were only used where corroborated
+by Gadgetbridge, hardware captures, or official specs.

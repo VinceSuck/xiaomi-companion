@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -15,10 +16,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.vincesuck.xiaomicompanion.device.BudsConfig
+import io.github.vincesuck.xiaomicompanion.device.EqBand
+import io.github.vincesuck.xiaomicompanion.device.EqPreset
 import io.github.vincesuck.xiaomicompanion.device.EqPresets
 import io.github.vincesuck.xiaomicompanion.device.GestureActions
 import io.github.vincesuck.xiaomicompanion.device.GestureBindings
@@ -37,7 +42,8 @@ import io.github.vincesuck.xiaomicompanion.device.GestureType
 fun EqualizerCard(
     eqPreset: Int,
     enabled: Boolean,
-    onPresetSelected: (Int) -> Unit
+    onPresetSelected: (Int) -> Unit,
+    presets: List<EqPreset> = EqPresets.standard
 ) {
     Card {
         Column(
@@ -48,7 +54,7 @@ fun EqualizerCard(
         ) {
             Text("Equalizer", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Current: ${EqPresets.label(eqPreset)}",
+                "Current: ${presets.firstOrNull { it.code == eqPreset }?.label ?: EqPresets.label(eqPreset)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -56,7 +62,7 @@ fun EqualizerCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                EqPresets.all.forEach { preset ->
+                presets.forEach { preset ->
                     FilterChip(
                         selected = eqPreset == preset.code,
                         onClick = { onPresetSelected(preset.code) },
@@ -208,7 +214,8 @@ fun DeviceTogglesCard(
     onAdaptiveSoundChanged: (Boolean) -> Unit,
     onAdaptiveAncChanged: (Boolean) -> Unit,
     onCustomizedAncChanged: (Boolean) -> Unit,
-    onEarDetectionChanged: (Boolean) -> Unit
+    onEarDetectionChanged: (Boolean) -> Unit,
+    onLowLatencyChanged: (Boolean) -> Unit = {}
 ) {
     val rows = buildList {
         config.doubleConnection?.let {
@@ -228,6 +235,9 @@ fun DeviceTogglesCard(
         }
         config.customizedAnc?.let {
             add(ToggleRowData("Personalized ANC", "Use a personalized noise profile", it, onCustomizedAncChanged))
+        }
+        config.lowLatency?.let {
+            add(ToggleRowData("Low latency (game mode)", "Reduce audio delay for gaming and video", it, onLowLatencyChanged))
         }
     }
     if (rows.isEmpty()) return
@@ -344,6 +354,188 @@ private fun StrengthSelector(
                     enabled = enabled,
                     label = { Text(label) }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun CustomEqCard(
+    bands: List<EqBand>,
+    enabled: Boolean,
+    onApply: (List<EqBand>) -> Unit,
+    onReset: () -> Unit
+) {
+    if (bands.isEmpty()) return
+    var gains by remember(bands) { mutableStateOf(bands.map { it.gain }) }
+    Card {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text("Custom equalizer", style = MaterialTheme.typography.titleMedium)
+            bands.forEachIndexed { index, band ->
+                val label = if (band.frequencyHz >= 1000) {
+                    "${band.frequencyHz / 1000} kHz"
+                } else if (band.frequencyHz > 0) {
+                    "${band.frequencyHz} Hz"
+                } else {
+                    "Band ${index + 1}"
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(0.28f)
+                    )
+                    Slider(
+                        value = gains.getOrElse(index) { 0 }.toFloat(),
+                        onValueChange = { v ->
+                            gains = gains.toMutableList().also { it[index] = v.toInt() }
+                        },
+                        valueRange = -12f..12f,
+                        steps = 23,
+                        enabled = enabled,
+                        modifier = Modifier.weight(0.52f)
+                    )
+                    Text(
+                        "${gains.getOrElse(index) { 0 }} dB",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(0.2f)
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        onApply(bands.mapIndexed { i, band ->
+                            band.copy(gain = gains.getOrElse(i) { band.gain })
+                        })
+                    },
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Apply") }
+                OutlinedButton(
+                    onClick = onReset,
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Reset") }
+            }
+            if (!enabled) {
+                Text(
+                    "Connect to change the custom equalizer.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FindEarbudsCard(
+    enabled: Boolean,
+    onRing: (Int) -> Unit,
+    onStop: () -> Unit
+) {
+    var ringingSide by remember { mutableStateOf<Int?>(null) }
+    Card {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Find earbuds", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Rings the selected earbud(s). Take them out of your ears first — the sound is loud.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(1 to "Left", 2 to "Right", 3 to "Both").forEach { (side, label) ->
+                    OutlinedButton(
+                        onClick = {
+                            ringingSide = side
+                            onRing(side)
+                        },
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(label, maxLines = 1) }
+                }
+            }
+            if (ringingSide != null) {
+                Button(
+                    onClick = {
+                        ringingSide = null
+                        onStop()
+                    },
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Stop ringing") }
+            }
+        }
+    }
+}
+
+@Composable
+fun LongPressCycleCard(
+    leftMask: Int,
+    rightMask: Int,
+    enabled: Boolean,
+    onMaskChanged: (leftMask: Int, rightMask: Int) -> Unit
+) {
+    var left by remember(leftMask) { mutableIntStateOf(leftMask and 0x07) }
+    var right by remember(rightMask) { mutableIntStateOf(rightMask and 0x07) }
+    val options = listOf(
+        0x01 to "Off",
+        0x02 to "ANC",
+        0x04 to "Transparency"
+    )
+    Card {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Long-press noise cycle", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Modes a long press cycles through, per earbud.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            listOf("Left" to true, "Right" to false).forEach { (label, isLeft) ->
+                val mask = if (isLeft) left else right
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(label, style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        options.forEach { (bit, name) ->
+                            FilterChip(
+                                selected = mask and bit != 0,
+                                onClick = {
+                                    val newMask = if (mask and bit != 0) mask and bit.inv() else mask or bit
+                                    if (newMask == 0) return@FilterChip
+                                    if (isLeft) left = newMask else right = newMask
+                                    onMaskChanged(left, right)
+                                },
+                                enabled = enabled,
+                                label = { Text(name) }
+                            )
+                        }
+                    }
+                }
             }
         }
     }

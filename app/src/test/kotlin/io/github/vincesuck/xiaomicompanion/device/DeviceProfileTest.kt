@@ -60,4 +60,38 @@ class DeviceProfileTest {
         assertEquals("Balanced", EqPresets.label(EqPresets.BALANCED))
         assertEquals("Preset 0x7F", EqPresets.label(0x7F))
     }
+
+    @Test
+    fun noAncModelsAreExplicitlyMarked() {
+        // Official Xiaomi FAQs state these models have no ANC hardware.
+        for (model in listOf("REDMI Buds 4 Active", "REDMI Buds 6 Active", "REDMI Buds 8 Active", "REDMI Buds 6 Play", "REDMI Buds 4 Lite", "REDMI Buds 3 Lite", "POCO Pods")) {
+            val features = DeviceProfiles.match(model).features
+            assertFalse("$model must not claim ANC", features.anc)
+            assertFalse("$model must not claim transparency", features.transparency)
+        }
+    }
+
+    @Test
+    fun ancModelsAndNewProfilesMatch() {
+        assertEquals("Redmi Buds 6 Pro", DeviceProfiles.match("REDMI Buds 6 Pro").model)
+        assertEquals("Redmi Buds 8", DeviceProfiles.match("REDMI Buds 8").model)
+        assertEquals("Xiaomi Buds 5 Pro", DeviceProfiles.match("Xiaomi Buds 5 Pro").model)
+        assertEquals("Xiaomi Buds 6", DeviceProfiles.match("Xiaomi Buds 6").model)
+        assertTrue(DeviceProfiles.match("REDMI Buds 6 Pro").features.dualConnection)
+        assertTrue(DeviceProfiles.match("REDMI Buds 6 Pro").features.customEq)
+        val buds6Lite = DeviceProfiles.match("REDMI Buds 6 Lite").features
+        assertTrue(buds6Lite.anc)
+        assertTrue(buds6Lite.customEq)
+        assertEquals(0, buds6Lite.eqPresets.first().code)
+        assertTrue(DeviceProfiles.match("REDMI Buds 6 Play").features.lowLatency)
+        assertFalse(DeviceProfiles.match("REDMI Buds 6 Play").features.customEq)
+    }
+
+    @Test
+    fun buds8ProfilesUseFamilyEqPresets() {
+        val eightLite = DeviceProfiles.match("REDMI Buds 8 Lite").features
+        assertEquals(EqPresets.BALANCED, eightLite.eqPresets.first().code)
+        assertEquals("Balanced", EqPresets.label(EqPresets.BALANCED))
+        assertEquals("Balanced", EqPresets.label(EqPresets.BALANCED_STANDARD))
+    }
 }

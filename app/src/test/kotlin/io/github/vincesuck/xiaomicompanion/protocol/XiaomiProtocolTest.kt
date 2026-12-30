@@ -2,6 +2,7 @@ package io.github.vincesuck.xiaomicompanion.protocol
 
 import io.github.vincesuck.xiaomicompanion.device.AncMode
 import io.github.vincesuck.xiaomicompanion.device.BatteryInfo
+import io.github.vincesuck.xiaomicompanion.device.EqBand
 import io.github.vincesuck.xiaomicompanion.device.EqPresets
 import io.github.vincesuck.xiaomicompanion.device.GestureType
 import org.junit.Assert.assertArrayEquals
@@ -380,5 +381,98 @@ class XiaomiProtocolTest {
         assertEquals(9, partial.gestures!!.doubleLeft)
         assertEquals(10, partial.gestures!!.doubleRight)
         assertEquals(0, partial.gestures!!.longLeft)
+    }
+
+    @Test
+    fun parseConfigReadsFindLowLatencySerialInCaseAndLongPressCycle() {
+        val lowLatency = XiaomiProtocol.parseConfig(
+            byteArrayOf(0x04, 0x00, 0x2F, 0x01)
+        )!!.config
+        assertEquals(true, lowLatency.lowLatency)
+
+        val serial = XiaomiProtocol.parseConfig(
+            byteArrayOf(0x08, 0x00, 0x27, 'A'.code.toByte(), 'B'.code.toByte(), 0x00, '1'.code.toByte())
+        )!!.config
+        assertEquals("AB1", serial.serialNumber)
+
+        // 0x06 = left in case (bit1) + right worn (bit2), as notified when a
+        // bud is taken out of the case (redmi-buds-linux captures).
+        val inCase = XiaomiProtocol.parseConfig(
+            byteArrayOf(0x04, 0x00, 0x0C, 0x06)
+        )!!.config
+        val status = inCase.caseStatus!!
+        assertEquals(true, status.leftInCase)
+        assertEquals(false, status.rightInCase)
+        assertEquals(true, status.rightWorn)
+        assertEquals(false, status.leftWorn)
+
+        val cycle = XiaomiProtocol.parseConfig(
+            byteArrayOf(0x05, 0x00, 0x0A, 0x07, 0x03)
+        )!!.config
+        assertEquals(0x07, cycle.longPressCycleLeft)
+        assertEquals(0x03, cycle.longPressCycleRight)
+    }
+
+    @Test
+    fun parseNotifyConfigReadsInCaseStatus() {
+        val info = XiaomiProtocol.parseNotifyConfig(
+            byteArrayOf(0x04, 0x00, 0x0C, 0x09)
+        )
+        assertEquals(0x09, info.inCaseStatus)
+        assertNull(info.ancMode)
+    }
+
+    @Test
+    fun findEarbudsValuesEncodeRingStateAndSide() {
+        assertArrayEquals(
+            byteArrayOf(0x01, 0x03),
+            XiaomiProtocol.findEarbudsValues(ringing = true, side = XiaomiProtocol.FIND_BOTH)
+        )
+        assertArrayEquals(
+            byteArrayOf(0x00, 0x01),
+            XiaomiProtocol.findEarbudsValues(ringing = false, side = XiaomiProtocol.FIND_LEFT)
+        )
+    }
+
+    @Test
+    fun customEqReportParsesFrequenciesAndSignedGains() {
+        // Report: [1, mode=10, maxDb=0, min, id, nameLen=0, count=3], then
+        // per band freq u16 BE + gain (130 = -2 dB, 3 = +3 dB, 128 = 0 dB).
+        val report = byteArrayOf(
+            0x01, 0x0A, 0x00, 0x00, 0x01, 0x00, 0x03,
+            0x00, 0x3C, 130.toByte(),
+            0x03.toByte(), 0xE8.toByte(), 0x03,
+            0x1F, 0x40, 128.toByte()
+        )
+        val bands = XiaomiProtocol.parseCustomEqReport(report)!!
+        assertEquals(3, bands.size)
+        assertEquals(60, bands[0].frequencyHz)
+        assertEquals(-2, bands[0].gain)
+        assertEquals(1000, bands[1].frequencyHz)
+        assertEquals(3, bands[1].gain)
+        assertEquals(8000, bands[2].frequencyHz)
+        assertEquals(0, bands[2].gain)
+        assertNull(XiaomiProtocol.parseCustomEqReport(byteArrayOf(0x00)))
+    }
+
+    @Test
+    fun customEqWriteEncodesHeaderBandsAndReset() {
+        val values = XiaomiProtocol.encodeCustomEqValues(
+            listOf(
+                EqBand(index = 0, gain = -4, frequencyHz = 60),
+                EqBand(index = 1, gain = 6, frequencyHz = 1000)
+            )
+        )
+        assertArrayEquals(
+            byteArrayOf(
+                0x01, 0x0A, 0x01, 0x01, 0x01, 0x00, 0x02,
+                0x00, 0x3C, 132.toByte(),
+                0x03.toByte(), 0xE8.toByte(), 0x06
+            ),
+            values
+        )
+        assertArrayEquals(byteArrayOf(4, 1, 1, 1), XiaomiProtocol.encodeResetCustomEqValues())
+        assertEquals(-4, XiaomiProtocol.decodeEqGain(XiaomiProtocol.encodeEqGain(-4).toInt()))
+        assertEquals(6, XiaomiProtocol.decodeEqGain(XiaomiProtocol.encodeEqGain(6).toInt()))
     }
 }

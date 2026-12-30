@@ -46,11 +46,15 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vincesuck.xiaomicompanion.bluetooth.BudsBluetoothManager
 import io.github.vincesuck.xiaomicompanion.preferences.WidgetPreferences
+import io.github.vincesuck.xiaomicompanion.protocol.XiaomiProtocol
 import io.github.vincesuck.xiaomicompanion.service.BudsConnectionService
 import io.github.vincesuck.xiaomicompanion.ui.ANCModeIndicator
 import io.github.vincesuck.xiaomicompanion.ui.AncModeSelector
 import io.github.vincesuck.xiaomicompanion.ui.BatteryDisplay
 import io.github.vincesuck.xiaomicompanion.ui.DeviceTogglesCard
+import io.github.vincesuck.xiaomicompanion.ui.LongPressCycleCard
+import io.github.vincesuck.xiaomicompanion.ui.FindEarbudsCard
+import io.github.vincesuck.xiaomicompanion.ui.CustomEqCard
 import io.github.vincesuck.xiaomicompanion.ui.EqualizerCard
 import io.github.vincesuck.xiaomicompanion.ui.GesturesCard
 import io.github.vincesuck.xiaomicompanion.ui.NoiseStrengthCard
@@ -378,6 +382,7 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
     val lastError by manager.lastError.collectAsStateWithLifecycle()
     val deviceInfo by manager.deviceInfo.collectAsStateWithLifecycle()
     val config by manager.config.collectAsStateWithLifecycle()
+    val profile = manager.profile
     val wearing by manager.wearing.collectAsStateWithLifecycle()
     val deviceName = remember(manager.device.address) { manager.displayName }
 
@@ -480,17 +485,25 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("Noise control", style = MaterialTheme.typography.titleMedium)
-            ANCModeIndicator(ancMode)
-            AncModeSelector(
-                currentMode = ancMode,
-                enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
-                onModeSelected = { mode ->
-                    scope.launch { manager.switchAncMode(mode) }
+            if (profile.features.anc || profile.features.transparency) {
+                ANCModeIndicator(ancMode)
+                AncModeSelector(
+                    currentMode = ancMode,
+                    enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
+                    onModeSelected = { mode ->
+                        scope.launch { manager.switchAncMode(mode) }
+                    }
+                )
+                if (connectionState != BudsBluetoothManager.ConnectionState.CONNECTED) {
+                    Text(
+                        "Connect to change noise control.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            )
-            if (connectionState != BudsBluetoothManager.ConnectionState.CONNECTED) {
+            } else {
                 Text(
-                    "Connect to change noise control.",
+                    "This model has no noise cancellation or transparency mode.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -499,7 +512,8 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
     }
 
     if (!deviceInfo.name.isNullOrBlank() || deviceInfo.vendorId != null ||
-        deviceInfo.productId != null || deviceInfo.firmware != null || wearing != null
+        deviceInfo.productId != null || deviceInfo.firmware != null || wearing != null ||
+        config.serialNumber != null || config.caseStatus != null
     ) {
         Card {
             Column(
@@ -527,6 +541,24 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+                config.serialNumber?.let {
+                    Text("Serial: $it", style = MaterialTheme.typography.bodySmall)
+                }
+                config.caseStatus?.let { status ->
+                    fun sideState(inCase: Boolean, worn: Boolean) = when {
+                        inCase -> "In case"
+                        worn -> "In ear"
+                        else -> "—"
+                    }
+                    Text(
+                        "Left earbud: ${sideState(status.leftInCase, status.leftWorn)}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "Right earbud: ${sideState(status.rightInCase, status.rightWorn)}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
     }
@@ -537,8 +569,24 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
             enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
             onPresetSelected = { selected ->
                 scope.launch { manager.setEqPreset(selected) }
-            }
+            },
+            presets = profile.features.eqPresets
         )
+    }
+
+    if (profile.features.customEq) {
+        config.customEqBands?.let { bands ->
+            CustomEqCard(
+                bands = bands,
+                enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
+                onApply = { updated ->
+                    scope.launch { manager.setCustomEq(updated) }
+                },
+                onReset = {
+                    scope.launch { manager.resetCustomEq() }
+                }
+            )
+        }
     }
 
     config.gestures?.let { gestures ->
@@ -547,6 +595,17 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
             enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
             onGestureChanged = { type, leftSide, action ->
                 scope.launch { manager.setGesture(type, leftSide, action) }
+            }
+        )
+    }
+
+    if (config.longPressCycleLeft != null && config.longPressCycleRight != null) {
+        LongPressCycleCard(
+            leftMask = config.longPressCycleLeft!!,
+            rightMask = config.longPressCycleRight!!,
+            enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
+            onMaskChanged = { leftMask, rightMask ->
+                scope.launch { manager.setLongPressCycle(leftMask, rightMask) }
             }
         )
     }
@@ -583,8 +642,23 @@ private fun ManagerStatusSection(manager: BudsBluetoothManager) {
         },
         onEarDetectionChanged = { enabled ->
             scope.launch { manager.setEarDetection(enabled) }
+        },
+        onLowLatencyChanged = { enabled ->
+            scope.launch { manager.setLowLatency(enabled) }
         }
     )
+
+    if (profile.features.findEarbuds) {
+        FindEarbudsCard(
+            enabled = connectionState == BudsBluetoothManager.ConnectionState.CONNECTED,
+            onRing = { side ->
+                scope.launch { manager.findEarbuds(ringing = true, side = side) }
+            },
+            onStop = {
+                scope.launch { manager.findEarbuds(ringing = false, side = XiaomiProtocol.FIND_BOTH) }
+            }
+        )
+    }
 }
 
 @Composable
