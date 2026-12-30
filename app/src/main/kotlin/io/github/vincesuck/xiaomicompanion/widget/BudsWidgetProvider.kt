@@ -167,10 +167,8 @@ class BudsWidgetProvider : AppWidgetProvider() {
             val appWidgetManager = AppWidgetManager.getInstance(context)
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
             val (widthDp, heightDp) = widgetSizeDp(options, appWidgetManager, appWidgetId)
-            val views = RemoteViews(
-                context.packageName,
-                WidgetLayouts.forSize(widthDp, heightDp)
-            )
+            val layoutRes = WidgetLayouts.forSize(widthDp, heightDp)
+            val views = RemoteViews(context.packageName, layoutRes)
             if (options.getBoolean("semIsWallpaperBlurSupported", false)) {
                 views.setInt(android.R.id.background, "setBackgroundColor", ONE_UI_GLASS_TINT)
             }
@@ -196,6 +194,23 @@ class BudsWidgetProvider : AppWidgetProvider() {
                 "setAlpha",
                 if (connectionState == BudsBluetoothManager.ConnectionState.CONNECTED) 1.0f else 0.6f
             )
+
+            // 2x1 has no room for status text: a dot carries the state
+            // (green connected, amber connecting/authenticating, grey
+            // disconnected) and its content description keeps it legible
+            // to accessibility services.
+            if (layoutRes == R.layout.widget_layout_2x1) {
+                val dotRes = when (connectionState) {
+                    BudsBluetoothManager.ConnectionState.CONNECTED ->
+                        R.drawable.widget_status_connected
+                    BudsBluetoothManager.ConnectionState.CONNECTING,
+                    BudsBluetoothManager.ConnectionState.AUTHENTICATING ->
+                        R.drawable.widget_status_connecting
+                    else -> R.drawable.widget_status_disconnected
+                }
+                views.setInt(R.id.widget_status_dot, "setBackgroundResource", dotRes)
+                views.setContentDescription(R.id.widget_status_dot, statusText)
+            }
 
             val battery = manager?.batteryInfo?.value ?: BatteryInfo()
             views.setTextViewText(R.id.widget_battery_level, battery.primaryText())

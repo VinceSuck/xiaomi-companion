@@ -10,10 +10,10 @@
     <!-- Earbud stems peeking above the case -->
     <path
         android:fillColor="#C9D0D9"
-        android:pathData="M17,15a4.5,4.5 0 0 1 9,0v15h-9z"/>
+        android:pathData="M17,18a4.5,4.5 0 0 1 9,0v12h-9z"/>
     <path
         android:fillColor="#C9D0D9"
-        android:pathData="M38,15a4.5,4.5 0 0 1 9,0v15h-9z"/>
+        android:pathData="M38,18a4.5,4.5 0 0 1 9,0v12h-9z"/>
     <!-- Case body -->
     <path
         android:fillColor="#F4F5F7"

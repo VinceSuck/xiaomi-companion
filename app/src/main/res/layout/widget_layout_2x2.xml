@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 2x2 square layout: header + battery on top, earbuds icon in the middle,
-     mode buttons pinned to the bottom. Shares view IDs with the 4x2 layout
-     so BudsWidgetProvider can bind any layout the same way. -->
+<!-- 2x2 square layout: brand+battery row, full-width status underneath,
+     earbuds icon in the middle, mode buttons pinned to the bottom.
+     Shares view IDs with the 4x2 layout so BudsWidgetProvider binds any
+     layout the same way. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -31,53 +32,23 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/widget_brand"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/widget_brand"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="sans-serif-medium"
-                    android:includeFontPadding="false"
-                    android:shadowColor="#4D000000"
-                    android:shadowDx="0"
-                    android:shadowDy="1"
-                    android:shadowRadius="3"
-                    android:text="@string/widget_brand"
-                    android:textColor="@color/color_on_surface"
-                    android:textSize="15sp"/>
-
-                <TextView
-                    android:id="@+id/widget_subtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="sans-serif"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:shadowColor="#40000000"
-                    android:shadowDx="0"
-                    android:shadowDy="1"
-                    android:shadowRadius="2"
-                    android:text="@string/widget_subtitle_initial"
-                    android:textColor="@color/color_on_surface_variant"
-                    android:textSize="11sp"/>
-            </LinearLayout>
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="12dp"
-                android:contentDescription="@null"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_widget_battery"/>
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowColor="#4D000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="3"
+                android:text="@string/widget_brand"
+                android:textColor="@color/color_on_surface"
+                android:textSize="14sp"/>
 
             <TextView
                 android:id="@+id/widget_battery_level"
@@ -94,8 +65,26 @@
                 android:shadowRadius="3"
                 android:text="@string/widget_battery_level"
                 android:textColor="@color/color_on_surface"
-                android:textSize="15sp"/>
+                android:textSize="14sp"/>
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowColor="#40000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="2"
+            android:text="@string/widget_subtitle_initial"
+            android:textColor="@color/color_on_surface_variant"
+            android:textSize="11sp"/>
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -106,8 +95,8 @@
 
             <ImageView
                 android:id="@+id/widget_earbuds"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:clickable="true"
                 android:contentDescription="@null"
                 android:scaleType="fitCenter"
@@ -130,13 +119,13 @@
 
                 <ImageView
                     android:id="@+id/anc_button"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
                     android:background="@drawable/widget_circle_inactive"
                     android:clickable="true"
                     android:contentDescription="@string/widget_anc"
                     android:focusable="true"
-                    android:padding="11dp"
+                    android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_widget_anc"/>
 
@@ -156,7 +145,7 @@
                     android:shadowRadius="2"
                     android:text="@string/widget_anc"
                     android:textColor="@color/color_on_surface"
-                    android:textSize="11sp"/>
+                    android:textSize="10sp"/>
             </LinearLayout>
 
             <LinearLayout
@@ -168,13 +157,13 @@
 
                 <ImageView
                     android:id="@+id/transparency_button"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
                     android:background="@drawable/widget_circle_inactive"
                     android:clickable="true"
                     android:contentDescription="@string/widget_transparency"
                     android:focusable="true"
-                    android:padding="11dp"
+                    android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_widget_transparency"/>
 
@@ -192,9 +181,9 @@
                     android:shadowDx="0"
                     android:shadowDy="1"
                     android:shadowRadius="2"
-                    android:text="@string/widget_transparency"
+                    android:text="@string/widget_transparency_short"
                     android:textColor="@color/color_on_surface"
-                    android:textSize="11sp"/>
+                    android:textSize="10sp"/>
             </LinearLayout>
 
             <LinearLayout
@@ -206,13 +195,13 @@
 
                 <ImageView
                     android:id="@+id/off_button"
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
                     android:background="@drawable/widget_circle_inactive"
                     android:clickable="true"
                     android:contentDescription="@string/widget_off"
                     android:focusable="true"
-                    android:padding="11dp"
+                    android:padding="10dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_widget_off"/>
 
@@ -232,7 +221,7 @@
                     android:shadowRadius="2"
                     android:text="@string/widget_off"
                     android:textColor="@color/color_on_surface"
-                    android:textSize="11sp"/>
+                    android:textSize="10sp"/>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
