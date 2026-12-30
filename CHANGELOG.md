@@ -19,6 +19,17 @@ All notable changes to Xiaomi Companion are documented here. The format follows
   NOTIFY_CONFIG) in device information.
 - Gesture actions "Game mode" and "Take photo" (record audio on long press).
 
+### Changed
+
+- Home-screen widget is now size-aware: the existing 4x2 layout plus new
+  2x2 (square: header, centered earbuds icon, bottom mode buttons) and
+  2x1 (wide/short: icon + status, battery, mode buttons in one row)
+  layouts, selected by widget size and re-rendered on resize. Minimum
+  resize is now 150x80dp; supported cell sizes include 2x1 and 2x2.
+- Replaced the widget's earbud illustration (floating grey buds over a
+  case) with a clean minimal charging-case icon (stems peeking over the
+  lid seam, LED dot), matching the launcher icon.
+
 ### Fixed
 
 - REDMI Buds 4 Active / 6 Active / 8 Active (and other no-ANC models) are
