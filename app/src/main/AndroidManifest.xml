@@ -33,7 +33,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.RedmiBudsWidget">
+        android:theme="@style/Theme.XiaomiCompanion">
 
         <activity
             android:name=".MainActivity"
@@ -65,10 +65,10 @@
             android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
-                <action android:name="com.redmi.buds.widget.action.SET_ANC"/>
-                <action android:name="com.redmi.buds.widget.action.SET_TRANSPARENCY"/>
-                <action android:name="com.redmi.buds.widget.action.SET_OFF"/>
-                <action android:name="com.redmi.buds.widget.action.REFRESH"/>
+                <action android:name="io.github.vincesuck.xiaomicompanion.action.SET_ANC"/>
+                <action android:name="io.github.vincesuck.xiaomicompanion.action.SET_TRANSPARENCY"/>
+                <action android:name="io.github.vincesuck.xiaomicompanion.action.SET_OFF"/>
+                <action android:name="io.github.vincesuck.xiaomicompanion.action.REFRESH"/>
             </intent-filter>
 
             <meta-data

@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RedmiBudsWidget"
+rootProject.name = "xiaomi-companion"
 include(":app")

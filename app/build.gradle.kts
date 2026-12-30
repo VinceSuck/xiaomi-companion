@@ -33,16 +33,24 @@ val hasReleaseSigning = releaseStoreFile?.exists() == true &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
 
+// Single source of truth for the release version. The git tag must be
+// "v$appVersionName" (enforced in .github/workflows/release.yml).
+// versionCode is derived as major * 10000 + minor * 100 + patch, so the two
+// can never drift apart again. See docs/RELEASING.md.
+val appVersionName = "1.1.3"
+val (versionMajor, versionMinor, versionPatch) = appVersionName.split(".").map(String::toInt)
+val appVersionCode = versionMajor * 10000 + versionMinor * 100 + versionPatch
+
 android {
-    namespace = "com.redmi.buds.widget"
+    namespace = "io.github.vincesuck.xiaomicompanion"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.redmi.buds.widget"
+        applicationId = "io.github.vincesuck.xiaomicompanion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10001
-        versionName = "1.0.1"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
 
     signingConfigs {

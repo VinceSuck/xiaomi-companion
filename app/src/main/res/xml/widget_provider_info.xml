@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="UnusedAttribute"
-    android:configure="com.redmi.buds.widget.WidgetConfigurationActivity"
+    android:configure="io.github.vincesuck.xiaomicompanion.WidgetConfigurationActivity"
     android:description="@string/widget_description"
     android:initialLayout="@layout/widget_layout"
     android:maxResizeHeight="260dp"

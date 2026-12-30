@@ -1,0 +1,1 @@
+Xiaomi Companion v1.1.3: tidy-up release. Application ID renamed to io.github.vincesuck.xiaomicompanion — uninstall the old build first, then install. Redmi Buds 4 Active ANC modes fixed (carried over from v1.1.2). Consistent versioning/release process.

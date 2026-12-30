@@ -1,20 +1,45 @@
 name: Release
 
+# Canonical release process: see docs/RELEASING.md.
+# Pushing a vX.Y.Z tag publishes a GitHub Release titled "vX.Y.Z" with
+# assets xiaomi-companion.apk + xiaomi-companion.apk.sha256.
 on:
   push:
     tags:
-      - 'v*'
+      - 'v*.*.*'
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
     name: Build signed release and publish GitHub Release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Verify tag matches app version
+        run: |
+          version_name=$(sed -n 's/.*val appVersionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          if [ -z "$version_name" ]; then
+            echo "::error::Could not read appVersionName from app/build.gradle.kts"
+            exit 1
+          fi
+          if [ "v$version_name" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match appVersionName $version_name. Bump appVersionName in app/build.gradle.kts (see docs/RELEASING.md) or retag."
+            exit 1
+          fi
+          if [ ! -f "docs/releases/${GITHUB_REF_NAME}.md" ]; then
+            echo "::error::Missing release notes: docs/releases/${GITHUB_REF_NAME}.md (see docs/RELEASING.md)"
+            exit 1
+          fi
+          echo "Releasing appVersionName=$version_name ($(echo "$version_name" | awk -F. '{print $1*10000+$2*100+$3}') as versionCode)"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -68,12 +93,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -f "docs/releases/${GITHUB_REF_NAME}.md" ]; then
-            NOTES=(--notes-file "docs/releases/${GITHUB_REF_NAME}.md")
-          else
-            NOTES=(--generate-notes)
-          fi
           gh release create "${GITHUB_REF_NAME}" dist/* \
-            --title "Version ${GITHUB_REF_NAME#v}" \
+            --title "${GITHUB_REF_NAME}" \
             --verify-tag \
-            "${NOTES[@]}"
+            --notes-file "docs/releases/${GITHUB_REF_NAME}.md"

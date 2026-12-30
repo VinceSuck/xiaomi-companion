@@ -7,15 +7,16 @@ Services dependency, no internet permission, and a reproducible Gradle build.
 
 - `fastlane/metadata/android/en-US/` contains the store listing:
   - `title.txt`, `short_description.txt`, `full_description.txt`
-  - `changelogs/10000.txt` (filename matches `versionCode`)
+  - `changelogs/<versionCode>.txt` (one file per release; see `docs/RELEASING.md`)
   - `images/icon.png`, `images/featureGraphic.png` and phone screenshots
 - Signed release builds are produced by `.github/workflows/release.yml` when a
-  `v*` tag is pushed.
-- The release APK and AAB are attached to GitHub Releases with SHA-256 checksums.
+  `vX.Y.Z` tag is pushed.
+- The release APK is attached to GitHub Releases as `xiaomi-companion.apk`
+  with a SHA-256 checksum.
 
 ## Submission steps
 
-1. **Publish a tagged release first** (for example `v1.0.0`) and confirm the GitHub
+1. **Publish a tagged release first** (for example `v1.1.3`) and confirm the GitHub
    Actions release workflow succeeds.
 2. **Review the listing text and screenshots** in `fastlane/metadata/android/en-US/`.
    Update the changelog file when `versionCode` changes.
@@ -26,10 +27,11 @@ Services dependency, no internet permission, and a reproducible Gradle build.
    their own signing key, so the repository's release keystore is not needed for
    F-Droid distribution.
 
-## Metadata template (`metadata/com.xiaomi.companion.yml` or current app ID)
+## Metadata template
 
-> Use the existing application ID `com.redmi.buds.widget` in the filename to match
-> the APK, for example `metadata/com.redmi.buds.widget.yml`.
+> The application ID is `io.github.vincesuck.xiaomicompanion` (since v1.1.3),
+> so the F-Droid metadata file must be
+> `metadata/io.github.vincesuck.xiaomicompanion.yml` to match the APK.
 
 ```yaml
 Categories:
@@ -47,17 +49,17 @@ RepoType: git
 Repo: https://github.com/VinceSuck/xiaomi-companion.git
 
 Builds:
-  - versionName: 1.0.0
-    versionCode: 10000
-    commit: v1.0.0
+  - versionName: 1.1.3
+    versionCode: 10103
+    commit: v1.1.3
     subdir: app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 1.0.0
-CurrentVersionCode: 10000
+CurrentVersion: 1.1.3
+CurrentVersionCode: 10103
 ```
 
 ## Notes for reviewers

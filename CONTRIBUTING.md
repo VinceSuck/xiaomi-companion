@@ -17,7 +17,7 @@ reports, protocol captures, documentation fixes and pull requests are welcome.
 1. Install **JDK 17** and the **Android SDK Platform 35** with
    **Build-Tools 35.0.0**.
 2. Point Gradle at your SDK (`ANDROID_HOME` or `local.properties`).
-3. Clone the repository:
+3. Clone the repository (see `docs/BUILDING.md` for full setup):
 
    ```bash
    git clone https://github.com/VinceSuck/xiaomi-companion.git
@@ -40,7 +40,10 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 - Do not modify the widget's `RemoteViews`-safe structure or the Bluetooth protocol
   unless your change specifically targets them.
 - Never commit signing keys, passwords, `local.properties` or other secrets.
-- Update `README.md` and `CHANGELOG.md` when behavior or setup changes.
+- Update `CHANGELOG.md` (under `## [Unreleased]`) when behavior changes, and
+  the relevant doc when setup/process changes (`docs/BUILDING.md`,
+  `docs/PROTOCOL.md`, `docs/RELEASING.md`). Keep the README a summary —
+  detail belongs in `docs/`.
 
 ## Testing Checklist
 
