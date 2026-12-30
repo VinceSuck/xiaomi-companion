@@ -9,8 +9,8 @@
     android:maxResizeHeight="260dp"
     android:maxResizeWidth="480dp"
     android:minHeight="130dp"
-    android:minResizeHeight="130dp"
-    android:minResizeWidth="250dp"
+    android:minResizeHeight="80dp"
+    android:minResizeWidth="150dp"
     android:minWidth="250dp"
     android:previewLayout="@layout/widget_layout"
     android:resizeMode="horizontal|vertical"
@@ -19,5 +19,5 @@
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen"
     android:widgetFeatures="reconfigurable"
-    app:widgetSize="medium|large|extraLarge|extraLargeLong"
+    app:widgetSize="small|medium|large|extraLarge|extraLargeLong"
     app:widgetStyle="colorful"/>

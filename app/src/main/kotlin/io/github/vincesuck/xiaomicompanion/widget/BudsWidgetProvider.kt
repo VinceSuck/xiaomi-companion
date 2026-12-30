@@ -22,8 +22,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Home-screen widget (4x2) showing connection state, battery levels and
- * one-tap ANC / Transparency / Off controls.
+ * Home-screen widget showing connection state, battery levels and one-tap
+ * ANC / Transparency / Off controls. Three layouts share the same view IDs
+ * and are picked by current widget size: [R.layout.widget_layout] (4x2 and
+ * wider), [R.layout.widget_layout_2x2] (square), and
+ * [R.layout.widget_layout_2x1] (wide/short). Resizing re-renders through
+ * [onAppWidgetOptionsChanged].
  */
 class BudsWidgetProvider : AppWidgetProvider() {
 
@@ -139,10 +143,34 @@ class BudsWidgetProvider : AppWidgetProvider() {
             }
         }
 
+        private fun widgetSizeDp(
+            options: Bundle,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int
+        ): Pair<Int, Int> {
+            fun optionSize(minKey: String, maxKey: String): Int {
+                val min = options.getInt(minKey, 0)
+                val max = options.getInt(maxKey, 0)
+                return if (min > 0) min else max
+            }
+            var width = optionSize("appWidgetMinWidth", "appWidgetMaxWidth")
+            var height = optionSize("appWidgetMinHeight", "appWidgetMaxHeight")
+            if (width <= 0 || height <= 0) {
+                val info = appWidgetManager.getAppWidgetInfo(appWidgetId)
+                if (width <= 0) width = info?.minWidth ?: 0
+                if (height <= 0) height = info?.minHeight ?: 0
+            }
+            return width to height
+        }
+
         private fun buildViews(context: Context, appWidgetId: Int): RemoteViews {
-            val views = RemoteViews(context.packageName, R.layout.widget_layout)
             val appWidgetManager = AppWidgetManager.getInstance(context)
             val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val (widthDp, heightDp) = widgetSizeDp(options, appWidgetManager, appWidgetId)
+            val views = RemoteViews(
+                context.packageName,
+                WidgetLayouts.forSize(widthDp, heightDp)
+            )
             if (options.getBoolean("semIsWallpaperBlurSupported", false)) {
                 views.setInt(android.R.id.background, "setBackgroundColor", ONE_UI_GLASS_TINT)
             }

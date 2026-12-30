@@ -39,7 +39,7 @@
 
 - **Battery monitoring** — left earbud, right earbud and charging case percentages, with per-component charging flags and live updates over the RFCOMM connection.
 - **Noise control** — switch between **ANC**, **Transparency** and **Off** from the app or directly from the home-screen widget. Commands are verified by querying the earbuds' reported run info after each change.
-- **Frosted-glass widget** — resizable widget with header, battery indicator and three circular mode controls. On Samsung One UI Home (One UI 7+) it uses native wallpaper blur; other launchers get a translucent glass fallback. Per-widget device selection.
+- **Frosted-glass widget** — size-aware widget (4x2 full, 2x2 square, and 2x1 wide/short layouts chosen automatically on resize) with header, battery indicator and three circular mode controls. On Samsung One UI Home (One UI 7+) it uses native wallpaper blur; other launchers get a translucent glass fallback. Per-widget device selection.
 - **Equalizer & touch controls** — per-model EQ presets, custom 10-band EQ on supported models, and per-side tap/long-press gesture editing (including which noise modes a long press cycles through).
 - **Find my earbuds & low latency** — ring a bud from the app, and a game-mode low-latency toggle where the model supports it.
 - **Device settings** — dual-device connection, auto answer, adaptive sound/ANC, personalized ANC, in-ear detection and noise-control strength, shown only when the connected earbuds report them.
