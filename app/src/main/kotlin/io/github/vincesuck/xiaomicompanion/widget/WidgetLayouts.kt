@@ -16,7 +16,7 @@ object WidgetLayouts {
      */
     fun forSize(widthDp: Int, heightDp: Int): Int = when {
         widthDp <= 0 || heightDp <= 0 -> R.layout.widget_layout
-        heightDp <= 110 && widthDp >= 160 -> R.layout.widget_layout_2x1
+        heightDp <= 110 -> R.layout.widget_layout_2x1
         widthDp < 240 -> R.layout.widget_layout_2x2
         else -> R.layout.widget_layout
     }

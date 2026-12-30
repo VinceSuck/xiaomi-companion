@@ -16,6 +16,11 @@ class WidgetLayoutTest {
             R.layout.widget_layout_2x1,
             WidgetLayouts.forSize(widthDp = 160, heightDp = 110)
         )
+        // A true 2x1 cell on a compact phone is ~150dp wide: height decides.
+        assertEquals(
+            R.layout.widget_layout_2x1,
+            WidgetLayouts.forSize(widthDp = 150, heightDp = 85)
+        )
     }
 
     @Test

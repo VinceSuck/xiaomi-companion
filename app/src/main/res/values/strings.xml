@@ -13,6 +13,7 @@
     <string name="widget_battery_level" formatted="false">--%</string>
     <string name="widget_anc">ANC</string>
     <string name="widget_transparency">Transparency</string>
+    <string name="widget_transparency_short">Transp.</string>
     <string name="widget_off">Off</string>
     <string name="widget_description">Battery, ANC and transparency control for Xiaomi and REDMI earbuds</string>
     <string name="service_notification_title">Xiaomi Companion service</string>
