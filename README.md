@@ -110,7 +110,7 @@ feasibility research is archived in
 | Problem | Fix |
 |---|---|
 | `SDK location not found` | Set `ANDROID_HOME` or create `local.properties` with `sdk.dir=...` (see [docs/BUILDING.md](docs/BUILDING.md)) |
-| `Failed to install the following Android SDK packages` | Run `sdkmanager "platforms;android-35" "build-tools;35.0.0"` and accept licenses |
+| `Failed to install the following Android SDK packages` | Run `sdkmanager "platforms;android-37.2" "build-tools;36.0.0"` and accept licenses |
 | `./gradlew: Permission denied` | Run `chmod +x gradlew` |
 | `Unsupported class file major version` | Use JDK 17 and set `JAVA_HOME` |
 | App cannot list paired devices | Grant Bluetooth / nearby-devices permission, or pair the buds first in system settings |
