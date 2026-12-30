@@ -131,7 +131,11 @@ object DeviceProfiles {
         DeviceProfile(
             model = "Redmi Buds 4 Active",
             namePattern = "REDMI Buds 4 Active",
-            features = DeviceFeatures(gestures = false)
+            features = DeviceFeatures(
+                anc = true,
+                transparency = true,
+                gestures = false
+            )
         ),
         DeviceProfile(
             model = "Redmi Buds 3 Pro",
