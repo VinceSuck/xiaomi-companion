@@ -12,6 +12,7 @@ import io.github.vincesuck.xiaomicompanion.device.BatteryInfo
 import io.github.vincesuck.xiaomicompanion.device.BudsConfig
 import io.github.vincesuck.xiaomicompanion.device.DeviceProfile
 import io.github.vincesuck.xiaomicompanion.device.DeviceProfiles
+import io.github.vincesuck.xiaomicompanion.device.EqBand
 import io.github.vincesuck.xiaomicompanion.device.GestureType
 import io.github.vincesuck.xiaomicompanion.protocol.XiaomiProtocol
 import kotlinx.coroutines.CompletableDeferred
@@ -296,6 +297,12 @@ class BudsBluetoothManager private constructor(
         // time out while the insecure variant connects immediately.
         candidates += { device.createInsecureRfcommSocketToServiceRecord(serviceUuid) }
         candidates += { device.createRfcommSocketToServiceRecord(serviceUuid) }
+        // Official-app fallback probe list: standard SPP, then XiaoAI UUID.
+        for (fallbackUuid in listOf(XiaomiProtocol.SERVICE_UUID_SPP, XiaomiProtocol.SERVICE_UUID_XIAOAI)) {
+            val uuid = java.util.UUID.fromString(fallbackUuid)
+            candidates += { device.createInsecureRfcommSocketToServiceRecord(uuid) }
+            candidates += { device.createRfcommSocketToServiceRecord(uuid) }
+        }
         // Legacy Android fallback for RFCOMM channel 1 when SDP fails.
         candidates += {
             @Suppress("UNCHECKED_CAST")
@@ -434,6 +441,9 @@ class BudsBluetoothManager private constructor(
                     result.ancMode?.let {
                         _ancMode.value = it
                         ancUpdateVersion++
+                    }
+                    result.inCaseStatus?.let { status ->
+                        _config.value = _config.value.copy(inCaseStatus = status)
                     }
                 }
                 sendBytes(XiaomiProtocol.encode(XiaomiProtocol.encodeNotifyConfigAck(message.sequence)))
@@ -648,7 +658,16 @@ class BudsBluetoothManager private constructor(
     private fun supportedConfigIds(): List<Int> {
         val features = profile.features
         return buildList {
-            if (features.gestures) add(XiaomiProtocol.CONFIG_GESTURES)
+            // In-case bitmap and serial are answered across the family
+            // (unsupported ids answer a single 00, which parses to nothing).
+            add(XiaomiProtocol.CONFIG_IN_CASE)
+            add(XiaomiProtocol.CONFIG_SERIAL_NUMBER)
+            if (features.gestures) {
+                add(XiaomiProtocol.CONFIG_GESTURES)
+                add(XiaomiProtocol.CONFIG_LONG_PRESS_CYCLE)
+            }
+            if (features.lowLatency) add(XiaomiProtocol.CONFIG_LOW_LATENCY)
+            if (features.customEq) add(XiaomiProtocol.CONFIG_CUSTOM_EQ)
             if (features.equalizer) add(XiaomiProtocol.CONFIG_EQ_PRESET)
             if (features.dualConnection) add(XiaomiProtocol.CONFIG_DOUBLE_CONNECTION)
             if (features.autoAnswer) add(XiaomiProtocol.CONFIG_AUTO_ANSWER)
@@ -724,6 +743,37 @@ class BudsBluetoothManager private constructor(
             XiaomiProtocol.CONFIG_SOUND_CONTROL,
             byteArrayOf(target.toByte(), strength.toByte())
         )
+
+    suspend fun setLowLatency(enabled: Boolean): Boolean =
+        applyConfig(XiaomiProtocol.CONFIG_LOW_LATENCY, byteArrayOf(if (enabled) 1 else 0))
+
+    /**
+     * Sets which noise modes the long-press cycles per side (config 0x0A
+     * bitmasks). A null mask leaves that side untouched (`0xFF` on the wire).
+     */
+    suspend fun setLongPressCycle(leftMask: Int?, rightMask: Int?): Boolean =
+        applyConfig(
+            XiaomiProtocol.CONFIG_LONG_PRESS_CYCLE,
+            byteArrayOf(
+                (leftMask ?: 0xFF).toByte(),
+                (rightMask ?: 0xFF).toByte()
+            )
+        )
+
+    /** Rings (or stops ringing) one/both earbuds for "find my earbuds". */
+    suspend fun findEarbuds(ringing: Boolean, side: Int): Boolean =
+        applyConfig(
+            XiaomiProtocol.CONFIG_FIND_EARBUDS,
+            XiaomiProtocol.findEarbudsValues(ringing, side)
+        )
+
+    /** Writes a custom EQ curve (config 0x37). Frequencies come from the earbuds' report. */
+    suspend fun setCustomEq(bands: List<EqBand>): Boolean =
+        applyConfig(XiaomiProtocol.CONFIG_CUSTOM_EQ, XiaomiProtocol.encodeCustomEqValues(bands))
+
+    /** Resets the custom EQ curve to flat (config 0x37). */
+    suspend fun resetCustomEq(): Boolean =
+        applyConfig(XiaomiProtocol.CONFIG_CUSTOM_EQ, XiaomiProtocol.encodeResetCustomEqValues())
 
     suspend fun setEarDetection(enabled: Boolean): Boolean = withContext(Dispatchers.IO) {
         cancelScheduledRelease()

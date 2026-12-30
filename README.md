@@ -40,14 +40,16 @@
 - **Battery monitoring** — left earbud, right earbud and charging case percentages, with per-component charging flags and live updates over the RFCOMM connection.
 - **Noise control** — switch between **ANC**, **Transparency** and **Off** from the app or directly from the home-screen widget. Commands are verified by querying the earbuds' reported run info after each change.
 - **Frosted-glass widget** — resizable widget with header, battery indicator and three circular mode controls. On Samsung One UI Home (One UI 7+) it uses native wallpaper blur; other launchers get a translucent glass fallback. Per-widget device selection.
-- **Equalizer & touch controls** — EQ presets and per-side tap/long-press gesture editing on supported models.
+- **Equalizer & touch controls** — per-model EQ presets, custom 10-band EQ on supported models, and per-side tap/long-press gesture editing (including which noise modes a long press cycles through).
+- **Find my earbuds & low latency** — ring a bud from the app, and a game-mode low-latency toggle where the model supports it.
 - **Device settings** — dual-device connection, auto answer, adaptive sound/ANC, personalized ANC, in-ear detection and noise-control strength, shown only when the connected earbuds report them.
 - **Device profiles** — model profiles matched from the advertised Bluetooth name control which settings are queried; unknown Xiaomi / REDMI devices still get battery and noise control.
 
 ### Supported earbuds
 
 - Verified on **REDMI Buds 8 Lite** over Classic Bluetooth RFCOMM (SPP), including mutual SAFER+ authentication and all three noise modes.
-- Other Xiaomi / REDMI earbuds using the same protocol may work with model-specific feature profiles — see the profile list in `device/DeviceProfile.kt`. Compatibility reports are welcome: use the *Device compatibility* issue template.
+- Profiles exist for REDMI Buds 3–8 families (incl. Pro/Lite/Play), Xiaomi Buds 3–6, OpenWear Stereo and POCO Buds/Pods — see `device/DeviceProfile.kt`. Models without ANC hardware (e.g. REDMI Buds 4 Active / 6 Active / 8 Active, per Xiaomi's official FAQs) correctly hide noise control. Feature sets follow Gadgetbridge's hardware-tested lists and other projects' protocol research; see "Research findings" in [docs/PROTOCOL.md](docs/PROTOCOL.md).
+- Compatibility reports are welcome: use the *Device compatibility* issue template.
 - Pure Kotlin protocol layer covered by JUnit tests for framing, TLVs, battery parsing, SAFER+ test vectors, ANC mode mapping, config parsing and device profile matching.
 
 ---

@@ -3,6 +3,7 @@ package io.github.vincesuck.xiaomicompanion.protocol
 import io.github.vincesuck.xiaomicompanion.device.AncMode
 import io.github.vincesuck.xiaomicompanion.device.BatteryInfo
 import io.github.vincesuck.xiaomicompanion.device.BudsConfig
+import io.github.vincesuck.xiaomicompanion.device.EqBand
 import io.github.vincesuck.xiaomicompanion.device.GestureActions
 import io.github.vincesuck.xiaomicompanion.device.GestureBindings
 import io.github.vincesuck.xiaomicompanion.device.GestureType
@@ -26,6 +27,10 @@ import io.github.vincesuck.xiaomicompanion.device.GestureType
  */
 object XiaomiProtocol {
     const val SERVICE_UUID = "0000fd2d-0000-1000-8000-00805f9b34fb"
+
+    /** Fallback service UUIDs the official app probes (SPP, then XiaoAI). */
+    const val SERVICE_UUID_SPP = "00001101-0000-1000-8000-00805f9b34fb"
+    const val SERVICE_UUID_XIAOAI = "00001101-0000-1000-8000-008584d01810"
 
     const val HEADER_0 = 0xFE
     const val HEADER_1 = 0xDC
@@ -59,6 +64,19 @@ object XiaomiProtocol {
     const val CONFIG_ADAPTIVE_ANC = 0x25
     const val CONFIG_ADAPTIVE_SOUND = 0x29
     const val CONFIG_CUSTOMIZED_ANC = 0x3B
+
+    /** Find-my-earbuds ring command `[state, side]` (1 ring / 0 stop; side 1 left, 2 right, 3 both). */
+    const val CONFIG_FIND_EARBUDS = 0x09
+    /** Long-press noise-cycle bitmasks `[left, right]` (bit0 Off, bit1 ANC, bit2 Transparency). */
+    const val CONFIG_LONG_PRESS_CYCLE = 0x0A
+    /** In-case/worn bitmap (read-only): bit0 right in case, bit1 left in case, bit2 right worn, bit3 left worn. */
+    const val CONFIG_IN_CASE = 0x0C
+    /** Serial number, ASCII (config 39). */
+    const val CONFIG_SERIAL_NUMBER = 0x27
+    /** Low-latency / game mode toggle (config 47). */
+    const val CONFIG_LOW_LATENCY = 0x2F
+    /** Custom equalizer curve + report (config 55); see parseCustomEqReport. */
+    const val CONFIG_CUSTOM_EQ = 0x37
 
     const val BATTERY_UNKNOWN = 0xFF
 
@@ -100,7 +118,8 @@ object XiaomiProtocol {
 
     data class NotifyInfo(
         val ancMode: AncMode? = null,
-        val strength: Int? = null
+        val strength: Int? = null,
+        val inCaseStatus: Int? = null
     )
 
     data class ConfigUpdate(
@@ -334,6 +353,52 @@ object XiaomiProtocol {
         return encodeSetConfig(sequence, CONFIG_GESTURES, payload)
     }
 
+    /** Find-my-earbuds values `[state, side]` for [encodeSetConfig]. */
+    fun findEarbudsValues(ringing: Boolean, side: Int): ByteArray = byteArrayOf(
+        if (ringing) 0x01 else 0x00,
+        side.toByte()
+    )
+
+    const val FIND_LEFT = 1
+    const val FIND_RIGHT = 2
+    const val FIND_BOTH = 3
+
+    /** Long-press cycle bitmask bits (config 0x0A). */
+    const val LONG_PRESS_OFF = 0x01
+    const val LONG_PRESS_ANC = 0x02
+    const val LONG_PRESS_TRANSPARENCY = 0x04
+
+    /**
+     * Custom EQ write values: `[1, 10, 1, 1, 1, 0, count]` followed per band
+     * by a big-endian u16 frequency and a signed gain byte (negative gains
+     * are stored as `128 + abs(gain)`).
+     */
+    fun encodeCustomEqValues(bands: List<EqBand>): ByteArray {
+        val payload = ByteArray(7 + bands.size * 3)
+        payload[0] = 1
+        payload[1] = 10 // custom-curve preset selector
+        payload[2] = 1
+        payload[3] = 1
+        payload[4] = 1
+        payload[6] = bands.size.toByte()
+        bands.forEachIndexed { i, band ->
+            val off = 7 + i * 3
+            payload[off] = ((band.frequencyHz shr 8) and 0xFF).toByte()
+            payload[off + 1] = (band.frequencyHz and 0xFF).toByte()
+            payload[off + 2] = encodeEqGain(band.gain)
+        }
+        return payload
+    }
+
+    /** Custom EQ reset values `[4, 1, 1, 1]`. */
+    fun encodeResetCustomEqValues(): ByteArray = byteArrayOf(4, 1, 1, 1)
+
+    fun encodeEqGain(gain: Int): Byte =
+        if (gain < 0) (128 + (-gain)).toByte() else gain.toByte()
+
+    fun decodeEqGain(value: Int): Int =
+        if (value and 0xFF >= 128) 128 - (value and 0xFF) else value and 0xFF
+
     fun encodeStatusAck(sequence: Int): Message = Message(
         type = TYPE_RESPONSE,
         opcode = OPCODE_REPORT_STATUS,
@@ -481,6 +546,7 @@ object XiaomiProtocol {
     fun parseNotifyConfig(data: ByteArray): NotifyInfo {
         var ancMode: AncMode? = null
         var strength: Int? = null
+        var inCaseStatus: Int? = null
         var offset = 0
         while (offset + 2 < data.size) {
             val length = byte(data[offset])
@@ -491,9 +557,12 @@ object XiaomiProtocol {
                 ancMode = AncMode.fromNoiseState(byte(data[offset + 3]))
                 if (offset + 4 < end) strength = byte(data[offset + 4])
             }
+            if (index == CONFIG_IN_CASE && offset + 3 < data.size) {
+                inCaseStatus = byte(data[offset + 3])
+            }
             offset += length + 1
         }
-        return NotifyInfo(ancMode, strength)
+        return NotifyInfo(ancMode, strength, inCaseStatus)
     }
 
     /**
@@ -532,6 +601,28 @@ object XiaomiProtocol {
             CONFIG_CUSTOMIZED_ANC -> previous.copy(
                 customizedAnc = parseBool(values) ?: previous.customizedAnc
             )
+            CONFIG_LOW_LATENCY -> previous.copy(
+                lowLatency = parseBool(values) ?: previous.lowLatency
+            )
+            CONFIG_SERIAL_NUMBER -> previous.copy(
+                serialNumber = parseSerialNumber(values) ?: previous.serialNumber
+            )
+            CONFIG_IN_CASE -> if (values.isNotEmpty()) {
+                previous.copy(inCaseStatus = byte(values[0]))
+            } else {
+                previous
+            }
+            CONFIG_LONG_PRESS_CYCLE -> if (values.size >= 2) {
+                previous.copy(
+                    longPressCycleLeft = byte(values[0]),
+                    longPressCycleRight = byte(values[1])
+                )
+            } else {
+                previous
+            }
+            CONFIG_CUSTOM_EQ -> previous.copy(
+                customEqBands = parseCustomEqReport(values) ?: previous.customEqBands
+            )
             CONFIG_SOUND_CONTROL -> if (values.size >= 2) {
                 when (byte(values[0])) {
                     1 -> previous.copy(effectStrengthAnc = byte(values[1]))
@@ -544,6 +635,39 @@ object XiaomiProtocol {
             else -> return null
         }
         return ConfigUpdate(configId, updated)
+    }
+
+    /** ASCII serial number with NULs dropped; null when nothing printable. */
+    fun parseSerialNumber(values: ByteArray): String? {
+        val text = values.map { (it.toInt() and 0xFF).toChar() }
+            .filter { it.code in 32..126 }
+            .joinToString("")
+            .trim()
+        return text.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * Parses a custom-EQ report (config 0x37): `[1, mode, maxDb, min,
+     * id, nameLen, name..., bandCount]` then per band a big-endian u16
+     * frequency and a signed gain byte. Returns null for non-reports
+     * (e.g. the single `00` byte unsupported ids answer with).
+     */
+    fun parseCustomEqReport(values: ByteArray): List<EqBand>? {
+        if (values.size < 8 || byte(values[0]) != 1) return null
+        val nameLength = byte(values[5])
+        val countOffset = 6 + nameLength
+        if (countOffset >= values.size) return null
+        val count = byte(values[countOffset])
+        val bandsStart = countOffset + 1
+        if (bandsStart + count * 3 > values.size) return null
+        return (0 until count).map { i ->
+            val off = bandsStart + i * 3
+            EqBand(
+                index = i,
+                gain = decodeEqGain(byte(values[off + 2])),
+                frequencyHz = (byte(values[off]) shl 8) or byte(values[off + 1])
+            )
+        }
     }
 
     /**
