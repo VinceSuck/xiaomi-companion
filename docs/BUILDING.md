@@ -7,8 +7,8 @@ versioning: [RELEASING.md](RELEASING.md). Protocol details:
 ## Requirements
 
 - JDK 17 (JDK 21 also works with Gradle 8.13); set `JAVA_HOME`
-- Android SDK Platform 35 (`platforms;android-35`)
-- Android SDK Build-Tools 35.0.0 (`build-tools;35.0.0`)
+- Android SDK Platform 37.2 (`platforms;android-37.2`)
+- Android SDK Build-Tools 36.0.0 (`build-tools;36.0.0`)
 - Android Studio (recommended) or the Android command-line tools
 - For on-device testing: Android 8.0 (API 26)+ and paired Xiaomi / REDMI earbuds
 
@@ -34,13 +34,13 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 ## SDK setup
 
 **Android Studio:** Settings → Languages & Frameworks → Android SDK → install
-_android 15 (API 35)_ plus _Android SDK Build-Tools 35.0.0_ and _Platform-Tools_.
+_Android 17 (API 37.2)_ plus _Android SDK Build-Tools 36.0.0_ and _Platform-Tools_.
 
 **Command line only:**
 
 ```bash
 export ANDROID_HOME="$HOME/Android/Sdk"
-sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+sdkmanager "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
 yes | sdkmanager --licenses
 ```
 
@@ -96,12 +96,12 @@ the automated workflow in [RELEASING.md](RELEASING.md) over building by hand.
 
 | Component | Version / Choice |
 |---|---|
-| Language | Kotlin 2.0.21 |
+| Language | Kotlin 2.5.0 (AGP 9 built-in Kotlin) |
 | UI | Jetpack Compose + Material 3 (app), RemoteViews + XML drawables (widget) |
 | Compose BOM | 2024.10.01 |
-| Android Gradle Plugin | 8.7.0 |
-| Gradle wrapper | 8.13 |
-| Compile / Target SDK | 35 (Android 15) |
+| Android Gradle Plugin | 9.5.3 |
+| Gradle wrapper | 9.9.4 |
+| Compile / Target SDK | 37.2 / 35 (target kept at 35 deliberately; bump only with on-device behaviour testing) |
 | Min SDK | 26 (Android 8.0) |
 | Bluetooth transport | Classic Bluetooth RFCOMM (SPP), UUID `0000fd2d-0000-1000-8000-00805f9b34fb` |
 | Application ID | `io.github.vincesuck.xiaomicompanion` (since v1.1.3) |
