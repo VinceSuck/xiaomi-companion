@@ -4,7 +4,7 @@ All notable changes to Xiaomi Companion are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions use
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] - 2027-01-02
 
 ### Added
 
@@ -23,7 +23,12 @@ All notable changes to Xiaomi Companion are documented here. The format follows
 ### Changed
 
 - Updated DeviceProfiles to include Redmi Buds 6 Lite and Redmi Buds 5.
-- EqualizerCard now shows "Long-press to edit 10-band EQ" when connected.
+- EqualizerCard now shows "Tap to change EQ preset" when connected.
+- Noise strength selector added to device settings screen.
+
+### Release engineering
+
+- Signed release build configuration, GitHub Actions CI and tag-driven release workflow.
 
 ## [1.0.0] - 2026-12-29
 
